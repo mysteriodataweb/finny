@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Card } from "@/components/ui/Card";
 
 type Health = {
   status: string;
@@ -9,13 +10,18 @@ type Health = {
   providers_configured: Record<string, boolean>;
 };
 
-type State =
-  | { kind: "loading" }
-  | { kind: "ok"; data: Health }
-  | { kind: "error"; message: string };
+type State = { kind: "loading" } | { kind: "ok"; data: Health } | { kind: "error"; message: string };
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
+const LABELS: Record<string, string> = {
+  twelvedata: "Twelve Data",
+  finnhub: "Finnhub",
+  fred: "FRED",
+  database: "Base de données",
+};
+
+/** État réel du backend (appel à GET /health). */
 export function ApiStatus() {
   const [state, setState] = useState<State>({ kind: "loading" });
 
@@ -34,45 +40,39 @@ export function ApiStatus() {
   }, []);
 
   return (
-    <section className="rounded-xl border border-border bg-card p-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-medium text-muted">Statut de l&apos;API</h2>
-        <StatusBadge state={state} />
-      </div>
-
+    <Card title="État des services" action={<StatusBadge state={state} />}>
       {state.kind === "loading" && (
-        <p className="mt-4 text-sm text-muted">
-          Connexion à l&apos;API… (le serveur gratuit Render peut mettre ~1 min à se réveiller)
+        <p className="text-sm text-muted">
+          Connexion à l&apos;API… Le serveur gratuit peut mettre environ une minute à se réveiller.
         </p>
       )}
 
       {state.kind === "error" && (
-        <p className="mt-4 text-sm text-negative">
-          API injoignable ({state.message}) — <span className="font-mono">{API_URL}</span>
+        <p className="text-sm text-negative">
+          API injoignable ({state.message}) — <span className="font-mono text-xs">{API_URL}</span>
         </p>
       )}
 
       {state.kind === "ok" && (
-        <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-2 text-sm">
           {Object.entries(state.data.providers_configured).map(([name, ok]) => (
-            <div key={name} className="rounded-lg bg-surface px-3 py-2">
-              <dt className="capitalize text-muted">{name}</dt>
-              <dd className={ok ? "text-positive" : "text-negative"}>
-                {ok ? "configuré" : "non configuré"}
-              </dd>
-            </div>
+            <li key={name} className="flex items-center gap-2 rounded-xl bg-surface px-3 py-2">
+              <span className={`size-2 shrink-0 rounded-full ${ok ? "bg-positive" : "bg-muted"}`} aria-hidden />
+              <span className="truncate">{LABELS[name] ?? name}</span>
+              <span className="sr-only">{ok ? "configuré" : "non configuré"}</span>
+            </li>
           ))}
-        </dl>
+        </ul>
       )}
-    </section>
+    </Card>
   );
 }
 
 function StatusBadge({ state }: { state: State }) {
   const map = {
-    loading: { label: "…", cls: "bg-surface text-muted" },
-    ok: { label: "En ligne", cls: "bg-positive/10 text-positive" },
-    error: { label: "Hors ligne", cls: "bg-negative/10 text-negative" },
+    loading: { label: "Vérification…", cls: "bg-surface text-muted" },
+    ok: { label: "API en ligne", cls: "bg-positive/10 text-positive" },
+    error: { label: "API hors ligne", cls: "bg-negative/10 text-negative" },
   } as const;
   const { label, cls } = map[state.kind];
   return <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${cls}`}>{label}</span>;

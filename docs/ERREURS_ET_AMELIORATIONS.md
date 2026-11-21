@@ -13,3 +13,22 @@
 
 - Utiliser `uv` pour créer un venv Python 3.12 dédié au backend (plusieurs Python sont installés sur la machine).
 - Trancher les contradictions C1 à C4 de `docs/01_audit_et_plan.md` avant les phases 6–7.
+
+## Phase 2a — 2026-11-21
+
+| Problème | Explication | Solution |
+|---|---|---|
+| `uv` : `invalid peer certificate: UnknownIssuer` | Un antivirus/proxy intercepte HTTPS ; uv n'utilisait pas les certificats Windows | Option `--system-certs` |
+| `Espace insuffisant sur le disque (os error 112)` | **C: plein (81 Mo libres sur 119 Go)** | Python 3.13 déjà installé utilisé ; caches `uv`/`npm` déplacés vers `D:\dev-cache` |
+| `pyenv: No global/local python version` | La commande `python` du terminal pointe vers pyenv non configuré | Toujours utiliser `backend\.venv\Scripts\python` |
+| Render CLI : `no workspace set` | Première utilisation du CLI | `render workspace set <id>` |
+| Render CLI ne modifie pas les variables d'environnement | Limite du CLI v2.31 | Origine CORS (non secrète) mise par défaut dans `config.py` ; variables secrètes via le dashboard Render |
+
+### Améliorations proposées
+- **Libérer de l'espace sur C:** (prioritaire) : nettoyage de disque Windows, vider `%TEMP%`, désinstaller des programmes inutiles.
+- Connecter le projet Vercel au dépôt GitHub (Root Directory = `frontend`) pour un déploiement automatique à chaque push, comme sur Render.
+- Avertissement Starlette « httpx deprecated » dans les tests : sans impact, à suivre lors des mises à jour.
+| `next build` local : `exit code 134` (mémoire) | Il reste < 1 Go de **mémoire virtuelle** : le fichier d'échange `C:\pagefile.sys` ne peut pas grandir car C: est plein | Build vérifié sur Vercel (déploiement preview) ; `tsc --noEmit` et `npm run lint` restent faisables en local |
+| Heredocs bash longs mal interprétés | Apostrophes françaises dans du texte entre `'…'` | Fichiers écrits avec l'outil d'écriture, pas via le shell |
+
+- **Libérer C:** réglerait aussi le problème de mémoire (le fichier d'échange pourra grandir).

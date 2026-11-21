@@ -1,10 +1,16 @@
 @import "tailwindcss";
 
-/* Palette Finny — voir prompt_claude/docs/13_Design_requirement.md */
+/* Le mode sombre s'active avec la classe .dark sur <html> (bouton dans la barre du haut). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Palette Finny — prompt_claude/docs/13_Design_requirement.md */
 :root {
   --burgundy: #701f32;
   --deep-red: #991b35;
+  --accent-text: #701f32; /* bordeaux utilisé pour du texte */
+  --accent-soft: #f6e9ec; /* fond bordeaux très léger */
   --sidebar: #171719;
+  --app-bg: #e9e8e6; /* fond extérieur, derrière le conteneur */
   --background: #f5f4f2;
   --card: #ffffff;
   --surface: #f0eff0;
@@ -15,10 +21,28 @@
   --negative: #b91c1c;
 }
 
+.dark {
+  --accent-text: #e3879b; /* bordeaux éclairci : contraste suffisant sur fond sombre */
+  --accent-soft: #3a1a22;
+  --sidebar: #0b0b0c;
+  --app-bg: #0b0b0c;
+  --background: #131315;
+  --card: #1b1b1e;
+  --surface: #242428;
+  --foreground: #f2f2f3;
+  --muted: #9d9da5;
+  --border: #2c2c31;
+  --positive: #4ade80;
+  --negative: #f87171;
+}
+
 @theme inline {
   --color-burgundy: var(--burgundy);
   --color-deep-red: var(--deep-red);
+  --color-accent: var(--accent-text);
+  --color-accent-soft: var(--accent-soft);
   --color-sidebar: var(--sidebar);
+  --color-app-bg: var(--app-bg);
   --color-background: var(--background);
   --color-card: var(--card);
   --color-surface: var(--surface);
@@ -32,6 +56,6 @@
 }
 
 body {
-  background: var(--background);
+  background: var(--app-bg);
   color: var(--foreground);
 }
