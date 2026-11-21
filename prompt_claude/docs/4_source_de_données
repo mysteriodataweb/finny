@@ -1,0 +1,48 @@
+4. SOURCES DE DONNÉES À INTÉGRER
+Pour la première version, utiliser exclusivement les trois sources suivantes comme fournisseurs de données financières et économiques.
+A. Twelve Data
+Documentation : https://twelvedata.com/docs
+Utilisation :
+Cours des actions.
+Données historiques.
+Indices financiers disponibles.
+Séries temporelles.
+Indicateurs techniques lorsque disponibles.
+Créer un service indépendant :
+backend/app/services/market_data/twelvedata.py
+B. Finnhub
+Documentation : https://finnhub.io/docs/api
+Utilisation :
+Actualités financières.
+Informations sur les entreprises.
+Données fondamentales disponibles.
+Événements et calendrier des résultats lorsque disponibles.
+Autres informations financières utiles.
+Créer :
+backend/app/services/market_data/finnhub.py
+C. FRED
+Documentation : https://fred.stlouisfed.org/docs/api/fred/
+Utilisation :
+Inflation.
+Taux d'intérêt.
+Chômage.
+PIB.
+Rendements obligataires.
+Indicateurs macroéconomiques américains.
+Créer :
+backend/app/services/market_data/fred.py
+Utiliser les identifiants de séries FRED appropriés et documenter leur signification, leur fréquence et leurs dates de mise à jour.
+Règles d'intégration des API
+Pour chaque fournisseur :
+Créer un client indépendant.
+Centraliser les configurations.
+Gérer les erreurs HTTP.
+Gérer les limites de requêtes.
+Prévoir des mécanismes de cache.
+Éviter les appels inutiles.
+Journaliser les erreurs.
+Vérifier la fraîcheur des données.
+Conserver la provenance des informations.
+Ne pas supposer que toutes les données sont gratuites ou accessibles en temps réel.
+Respecter les quotas et licences des fournisseurs.
+Ne jamais simuler une réponse d'API en prétendant qu'elle provient d'une source réelle.
