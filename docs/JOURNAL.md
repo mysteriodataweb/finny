@@ -14,3 +14,71 @@ Chaque changement important est expliqué ici simplement.
 | `docs/ERREURS_ET_AMELIORATIONS.md` | Erreurs rencontrées et pistes d'amélioration. |
 
 Aucun fichier existant n'a été supprimé ni modifié.
+
+## 2026-11-21 — Phase 2a : squelettes + premier déploiement
+
+### Backend (`backend/`)
+| Fichier | Rôle |
+|---|---|
+| `app/config.py` | Lit `.env` (racine) avec `pydantic-settings`. Clés stockées en `SecretStr` (jamais affichées). Accepte `FINNHUB_API_KEY` **et** l'ancien nom `FINHUB_API_KEY`. |
+| `app/main.py` | Application FastAPI + CORS (seul le frontend autorisé peut appeler l'API depuis un navigateur). |
+| `app/api/routes/health.py` | `GET /health` : l'API répond + indique quelles clés sont *présentes* (oui/non), sans valeur. |
+| `tests/test_health.py` | 4 tests : santé, non-fuite des secrets, ancien nom Finnhub, lecture des origines CORS. |
+| `requirements.txt` / `requirements-dev.txt` | Dépendances production / développement (tests). |
+| `.python-version` | Python 3.13 (déjà installé ; 3.12 impossible à télécharger, disque C: plein). |
+
+Lancer en local (PowerShell) :
+```powershell
+cd D:\projects\finny\backend
+.venv\Scripts\Activate.ps1
+uvicorn app.main:app --reload      # http://localhost:8000/health
+python -m pytest -q
+```
+
+### Frontend (`frontend/`)
+Next.js 16 + TypeScript + Tailwind 4, palette Finny (doc 13). La page d'accueil appelle `/health`
+et affiche l'état de l'API. `NEXT_PUBLIC_API_URL` indique l'adresse du backend (ce n'est **pas**
+un secret : elle est visible dans le navigateur).
+
+```powershell
+cd D:\projects\finny\frontend
+npm run dev                        # http://localhost:3000
+```
+
+### Déploiement
+| Élément | Valeur |
+|---|---|
+| GitHub (privé) | https://github.com/mysteriodataweb/finny |
+| Backend — Render (gratuit, Frankfurt) | https://finny-api-b51f.onrender.com — redéploie automatiquement à chaque `git push` sur `main` |
+| Frontend — Vercel | https://finny-alpha.vercel.app — déployé via `vercel deploy --prod` depuis `frontend/` |
+
+Variables sur Render : `APP_ENV`, `TWELVEDATA_API_KEY`, `FINNHUB_API_KEY`, `FRED_API_KEY`
+(pas encore `DATABASE_URL` : la base n'est pas utilisée avant la Phase 2c).
+Variable sur Vercel : `NEXT_PUBLIC_API_URL`.
+
+**Plan gratuit Render** : le serveur s'endort après ~15 min sans trafic ; la première requête
+suivante prend ~1 min (la page l'indique).
+
+## 2026-11-21 — Structure du frontend (design doc 13)
+
+Décisions prises avec l'utilisateur :
+- Navigation : **liste du document 13** (10 modules).
+- Thème : **clair par défaut + mode sombre** (bouton lune/soleil, mémorisé dans le navigateur).
+- Référence visuelle : `prompt_claude/photo.jpg` (barre latérale noire arrondie, grande carte blanche,
+  tuiles grises, onglets texte, accent bordeaux à la place du noir).
+- Structure maintenant, données plus tard : **aucune valeur inventée**. Chaque carte vide indique
+  la phase qui l'alimentera (badge « Phase 3 », « Phase 6 »…).
+
+| Fichier | Rôle |
+|---|---|
+| `frontend/src/lib/nav.ts` | Liste unique des 10 modules (lien, icône, phase, description). |
+| `frontend/src/components/layout/Sidebar.tsx` | Barre latérale sombre (icônes seules sur tablette, icônes + texte sur grand écran). |
+| `frontend/src/components/layout/MobileNav.tsx` | Menu ☰ pour téléphone (< 768 px). |
+| `frontend/src/components/layout/Topbar.tsx` | Recherche (désactivée jusqu'en Phase 3), thème, notifications, profil. |
+| `frontend/src/components/layout/ThemeToggle.tsx` | Bascule clair/sombre (classe `.dark` sur `<html>`). |
+| `frontend/src/components/ui/*` | Briques réutilisables : `Card`, `EmptyState`, `PhaseBadge`, `Tabs`, `PageHeader`. |
+| `frontend/src/components/ModulePage.tsx` | Gabarit commun des pages de modules. |
+| `frontend/src/app/<module>/page.tsx` | Une page par module (markets, intelligence, news, simulator, portfolio, backtesting, learning, reports, settings). |
+| `frontend/src/app/page.tsx` | Overview : accueil, indices (noms seuls), mouvements, actualités, portefeuille (100 $ de capital initial, valeur du cahier des charges), alertes, rapport, état de l'API. |
+
+Vérifications : `tsc` OK, lint OK, build Vercel OK, les 10 pages répondent en production.
