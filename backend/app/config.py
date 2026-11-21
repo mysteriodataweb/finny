@@ -25,7 +25,8 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
 
     # Origines autorisées à appeler l'API (frontend). Séparées par des virgules.
-    frontend_origins: str = "http://localhost:3000"
+    # Ce ne sont pas des secrets : surchargeable via la variable FRONTEND_ORIGINS.
+    frontend_origins: str = "http://localhost:3000,https://finny-alpha.vercel.app"
 
     # Fournisseurs de données (utilisés à partir de la Phase 2b)
     twelvedata_api_key: SecretStr | None = None
