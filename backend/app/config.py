@@ -1,0 +1,56 @@
+"""Configuration centralisée de Finny.
+
+Les valeurs sont lues depuis les variables d'environnement, puis depuis le fichier
+`.env` (racine du projet ou dossier backend). Aucune clé n'est codée en dur.
+"""
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import AliasChoices, Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+ROOT_DIR = BACKEND_DIR.parent
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=(ROOT_DIR / ".env", BACKEND_DIR / ".env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    app_name: str = "Finny API"
+    app_env: str = "development"
+    log_level: str = "INFO"
+
+    # Origines autorisées à appeler l'API (frontend). Séparées par des virgules.
+    frontend_origins: str = "http://localhost:3000"
+
+    # Fournisseurs de données (utilisés à partir de la Phase 2b)
+    twelvedata_api_key: SecretStr | None = None
+    # Accepte aussi l'ancien nom mal orthographié présent dans le .env.
+    finnhub_api_key: SecretStr | None = Field(
+        default=None,
+        validation_alias=AliasChoices("FINNHUB_API_KEY", "FINHUB_API_KEY"),
+    )
+    fred_api_key: SecretStr | None = None
+    database_url: SecretStr | None = None
+
+    @property
+    def cors_origins(self) -> list[str]:
+        return [o.strip() for o in self.frontend_origins.split(",") if o.strip()]
+
+    def configured_providers(self) -> dict[str, bool]:
+        """Indique quelles clés sont présentes, sans jamais exposer leur valeur."""
+        return {
+            "twelvedata": self.twelvedata_api_key is not None,
+            "finnhub": self.finnhub_api_key is not None,
+            "fred": self.fred_api_key is not None,
+            "database": self.database_url is not None,
+        }
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
