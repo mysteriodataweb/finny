@@ -1,0 +1,26 @@
+5. INTÉGRATION DU MCP SCRAPLING
+Scrapling doit être intégré comme un serveur MCP indépendant.
+Documentation :
+https://scrapling.readthedocs.io/en/latest/
+GitHub :
+https://github.com/D4Vinci/Scrapling
+Objectif : permettre à Finny de rechercher et d'extraire des informations complémentaires depuis des pages Web .Scrapling ne doit pas remplacer Twelve Data, Finnhub ou FRED.
+Cas d'utilisation
+Exemple : lorsque Finny analyse NVIDIA, il peut :
+Consulter les données de cours avec Twelve Data.
+Récupérer les actualités avec Finnhub.
+Consulter les informations macroéconomiques avec FRED.
+Utiliser Scrapling pour récupérer des informations complémentaires sur les pages officielles de l'entreprise.
+Architecture souhaitée
+Créer un serveur MCP Scrapling séparé du backend principal.
+Il doit :
+Exposer des outils de recherche et d'extraction adaptés.
+Accepter des URL autorisées.
+Extraire le contenu pertinent.
+Retourner le texte, la source et les métadonnées utiles.
+Gérer les erreurs et les délais d'attente.
+Éviter les doublons.
+Respecter les conditions d'utilisation et les restrictions des sites.
+Le backend de Finny doit pouvoir communiquer avec ce serveur MCP.
+Le LLM ne doit pas pouvoir exécuter arbitrairement du code 
+Vérifie dans la documentation actuelle de Scrapling les interfaces MCP réellement disponibles avant de coder. Ne crée pas de fausses méthodes ou de fausses commandes.

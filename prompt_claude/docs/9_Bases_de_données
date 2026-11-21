@@ -1,0 +1,23 @@
+Utiliser Neon PostgreSQL.
+Prévoir au minimum les entités suivantes :
+Users.
+UserPreferences.
+Assets.
+Watchlists.
+MarketData.
+FinancialNews.
+EconomicIndicators.
+Portfolio.
+PortfolioTransactions.
+PortfolioSnapshots.
+Analyses.
+DailyReports.
+DataSources.
+Chaque information financière importante doit conserver :
+Sa source.
+Son identifiant externe lorsque disponible.
+Sa date de publication.
+Sa date de récupération.
+Sa période de référence.
+Son statut de validation.
+Prévoir des relations cohérentes, des index utiles et des migrations de base de données
