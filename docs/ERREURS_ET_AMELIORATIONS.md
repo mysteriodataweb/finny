@@ -32,3 +32,17 @@
 | Heredocs bash longs mal interprétés | Apostrophes françaises dans du texte entre `'…'` | Fichiers écrits avec l'outil d'écriture, pas via le shell |
 
 - **Libérer C:** réglerait aussi le problème de mémoire (le fichier d'échange pourra grandir).
+
+## Phase 2b — 2026-11-22
+
+| Problème | Explication | Solution |
+|---|---|---|
+| Python : `CERTIFICATE_VERIFY_FAILED` vers les 3 API | **Avast Web/Mail Shield** remplace les certificats HTTPS par les siens (`issuer=Avast Web/Mail Shield Root`) ; Windows lui fait confiance, Python non | Bibliothèque officielle `truststore` : Python utilise les certificats de Windows (sans désactiver la sécurité SSL) |
+| `sed -i` sur le dossier temporaire : « Invalid cross-device link » | `sed` de Git Bash ne peut pas renommer entre C: et D: | Modifier les fichiers avec l'outil d'édition |
+| C: presque plein | — | Caches redirigés de façon permanente : `UV_CACHE_DIR`, `UV_PYTHON_INSTALL_DIR`, `UV_TOOL_DIR`, `PIP_CACHE_DIR` → `D:\dev-cache\…` (npm était déjà sur `D:\npm-cache`) |
+
+### Améliorations proposées
+- Le cache est en mémoire : il est perdu à chaque redémarrage/endormissement de Render. Suffisant
+  pour l'instant ; on pourra le mettre en base (Neon) en Phase 2c/3 si besoin.
+- 800 crédits/jour Twelve Data : il faudra regrouper les symboles (`/quote?symbol=AAPL,MSFT` compte
+  1 crédit par symbole) et privilégier Finnhub pour les cotations simples (60/min).

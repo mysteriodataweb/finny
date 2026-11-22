@@ -1,10 +1,15 @@
 import logging
 
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
+import truststore
 
-from app.api.routes import health
-from app.config import get_settings
+# Utilise le magasin de certificats du système (Windows avec Avast : sinon erreurs SSL).
+truststore.inject_into_ssl()
+
+from fastapi import FastAPI  # noqa: E402
+from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
+
+from app.api.routes import health  # noqa: E402
+from app.config import get_settings  # noqa: E402
 
 settings = get_settings()
 logging.basicConfig(level=settings.log_level)

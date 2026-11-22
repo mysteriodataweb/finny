@@ -82,3 +82,27 @@ Décisions prises avec l'utilisateur :
 | `frontend/src/app/page.tsx` | Overview : accueil, indices (noms seuls), mouvements, actualités, portefeuille (100 $ de capital initial, valeur du cahier des charges), alertes, rapport, état de l'API. |
 
 Vérifications : `tsc` OK, lint OK, build Vercel OK, les 10 pages répondent en production.
+
+## 2026-11-22 — Phase 2b : clients Twelve Data, Finnhub, FRED
+
+| Fichier | Rôle |
+|---|---|
+| `backend/app/services/market_data/base.py` | Commun : erreurs (`ProviderError`, `RateLimitError`, `AccessDeniedError`), limiteur de débit (fenêtre glissante), cache mémoire à durée de vie, provenance (`ProviderResult`). |
+| `.../twelvedata.py` | Cotations, historique, quota. Détecte les erreurs renvoyées avec un HTTP 200. |
+| `.../finnhub.py` | Cotations, actualités, profils, calendrier des résultats. |
+| `.../fred.py` | Séries macro (inflation, taux, chômage, PIB, obligations) avec leur signification. |
+| `backend/tests/test_providers.py` | 15 tests (réseau simulé, clairement marqué comme fixtures) : cache, quota, erreurs, clés jamais exposées, zéros Finnhub, valeurs manquantes FRED. |
+| `backend/scripts/check_providers.py` | Vérification avec les **vraies** API (≈ 3 crédits Twelve Data). |
+| `docs/SOURCES_DONNEES.md` | Ce que les plans gratuits permettent réellement. |
+
+Pourquoi un **client asynchrone** (`httpx.AsyncClient`) : FastAPI pourra interroger plusieurs
+fournisseurs en parallèle sans bloquer le serveur.
+Pourquoi **refuser** l'appel quand le quota est atteint (plutôt qu'attendre) : une page web ne doit
+pas rester bloquée une minute ; et dépasser le quota gratuit peut faire suspendre la clé.
+
+Commandes (PowerShell) :
+```powershell
+cd D:\projects\finny\backend
+.venv\Scripts\python -m pytest -q                 # 19 tests
+.venv\Scripts\python scripts\check_providers.py   # vraies API
+```
