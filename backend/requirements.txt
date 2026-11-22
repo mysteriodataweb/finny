@@ -1,5 +1,8 @@
-# Phase 2a — squelette API
+# Phase 2 — API + clients fournisseurs
 fastapi>=0.115,<1.0
 uvicorn[standard]>=0.32
 pydantic>=2.9,<3.0
 pydantic-settings>=2.6,<3.0
+httpx>=0.27,<1.0
+# Utilise le magasin de certificats du système (Windows : nécessaire avec Avast Web Shield)
+truststore>=0.10
