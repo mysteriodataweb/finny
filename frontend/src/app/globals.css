@@ -59,3 +59,22 @@ body {
   background: var(--app-bg);
   color: var(--foreground);
 }
+
+/* Réponses de l'agent (Markdown rendu par react-markdown, sans HTML brut) */
+.finny-markdown { line-height: 1.55; overflow-wrap: anywhere; }
+.finny-markdown > * + * { margin-top: 0.6rem; }
+.finny-markdown h1, .finny-markdown h2, .finny-markdown h3 { font-weight: 600; margin-top: 1rem; }
+.finny-markdown h1 { font-size: 1.05rem; }
+.finny-markdown h2 { font-size: 1rem; }
+.finny-markdown h3 { font-size: 0.95rem; }
+.finny-markdown ul { list-style: disc; padding-left: 1.2rem; }
+.finny-markdown ol { list-style: decimal; padding-left: 1.2rem; }
+.finny-markdown li + li { margin-top: 0.2rem; }
+.finny-markdown strong { font-weight: 600; }
+.finny-markdown a { color: var(--accent-text); text-decoration: underline; }
+.finny-markdown blockquote { border-left: 3px solid var(--border); padding-left: 0.75rem; color: var(--muted); }
+.finny-markdown hr { border-color: var(--border); }
+.finny-markdown table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: 0.8rem; }
+.finny-markdown th, .finny-markdown td { border: 1px solid var(--border); padding: 0.3rem 0.5rem; text-align: left; vertical-align: top; }
+.finny-markdown th { background: var(--card); font-weight: 600; }
+.finny-markdown code { font-family: var(--font-mono); font-size: 0.85em; }

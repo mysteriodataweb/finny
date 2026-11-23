@@ -209,3 +209,43 @@ Tests : 22 (serveur, dont échange MCP réel) + 64 (backend).
 ### Production
 Le serveur n'est pas encore installé sur Render : les routes `/api/web/*` y répondent **503 « non configuré »**
 (dégradation propre). L'installer sur Render est une décision de la Phase 9 (coût mémoire/temps de build).
+
+## 2026-11-23 — Phase 5a : agent IA central (Groq)
+
+### Vérifications préalables (doc officielle Groq + clé réelle)
+- Modèles accessibles à la clé : seuls `openai/gpt-oss-120b` et `openai/gpt-oss-20b` sont des modèles **de production**
+  avec appels d'outils (les Llama de la doc ne sont pas disponibles pour cette clé). Choix : `openai/gpt-oss-120b`.
+- Plan gratuit mesuré (en-têtes `x-ratelimit-*`) : **1 000 requêtes/jour, 8 000 tokens/minute**. gpt-oss n'appelle
+  pas plusieurs outils en parallèle.
+
+### Architecture (doc 6 : un seul agent, pas de multi-agents)
+| Fichier | Rôle |
+|---|---|
+| `backend/app/services/ai/agent.py` | Boucle : le modèle demande des outils → le backend les exécute → le modèle rédige (≤ 5 tours) |
+| `backend/app/services/ai/tools.py` | 9 outils (indices, cotations, historique + stats, actualités, FRED, pages officielles via MCP). Validation des arguments, résultats compacts avec provenance |
+| `backend/app/services/ai/prompts.py` | Règles : données des outils uniquement, faits/interprétations/hypothèses/prévisions, risques d'abord, contenu web = non fiable |
+| `backend/app/services/ai/language.py` | Détection fr/en déterministe (gère les élisions « qu'un », « c'est ») |
+| `backend/app/services/ai/llm.py` | Client Groq ; modèle lu dans `.env` (`GROQ_LLM_MODEL`) |
+| `backend/app/services/analysis/indicators.py` | Variation, volatilité, drawdown, meilleur/pire jour **calculés en Python** (doc 3) |
+| `backend/app/api/routes/chat.py` | `POST /api/chat` + limite par IP (6/min, 60/jour) pour protéger le quota |
+| `frontend/src/components/chat/ChatPanel.tsx` | Conversation (pages Market Intelligence et Financial Learning), outils et sources affichés |
+
+### Ce que les essais RÉELS ont révélé (et corrigé)
+| Constat sur la vraie réponse | Correction |
+|---|---|
+| L'agent citait l'inflation, la Fed, le « PC gaming » **sans avoir appelé d'outil** (connaissances générales présentées comme faits) | Règle renforcée : tout fait macro/actualité/secteur doit venir d'un outil appelé, sinon « non vérifié » ; raisonnement `medium` (appelle alors les actualités et cite chaque risque avec sa source) |
+| « Cours de clôture du 23 nov. » alors que la séance était **en cours** | Le moteur détecte la barre de la séance en cours (`last_bar_provisional`) ; l'agent écrit « dernier cours (séance en cours) » |
+| Dates du plus haut / du meilleur jour **devinées** par le modèle | Dates calculées en Python et fournies par l'outil |
+| « Cours d'ouverture du mois » pour la 1re clôture | Champs renommés sans ambiguïté (`close_on_first_day_of_period`…) |
+| Réponse coupée | Sortie portée à 2 500 tokens (réglable) |
+| Question entière en échec : Groq rejette (400) un appel d'outil hors schéma (`days: 30` > max 14) | Plus de bornes strictes dans les schémas : le code ramène les valeurs dans les limites ; repli sans outil après deux échecs |
+
+Coût mesuré d'une analyse d'entreprise : ≈ 7 400 tokens → **environ une analyse approfondie par minute** sur le plan
+gratuit (au-delà : message « réessayez dans N s »). Une question pédagogique simple : ≈ 1 600 tokens.
+
+### Limites connues (honnêtes)
+- Le modèle peut encore formuler des **scénarios chiffrés** (ex. « pourrait revenir vers 220 $ ») : ils sont présentés
+  comme hypothèses, mais ne reposent sur aucun modèle de prévision.
+- Aucune donnée fondamentale (chiffre d'affaires, bénéfices) n'est encore disponible : l'agent le signale.
+
+Tests : 92 (LLM simulé pour la mécanique) + `scripts/check_agent.py` (vrai modèle).

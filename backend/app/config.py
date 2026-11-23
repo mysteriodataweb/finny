@@ -38,6 +38,21 @@ class Settings(BaseSettings):
     fred_api_key: SecretStr | None = None
     database_url: SecretStr | None = None
 
+    # IA (doc 6) : modèles configurables dans .env, jamais codés en dur dans les fonctions métier.
+    # Valeurs par défaut vérifiées le 2026-11-23 : seuls modèles de production avec outils accessibles à la clé.
+    groq_api_key: SecretStr | None = None
+    # Nom documenté dans .env.example : GROQ_LLM_MODEL (GROQ_MODEL accepté aussi).
+    groq_model: str = Field(default="openai/gpt-oss-120b",
+                            validation_alias=AliasChoices("GROQ_LLM_MODEL", "GROQ_MODEL"))
+    # « medium » : testé le 2026-11-23, respecte nettement mieux les règles de sourçage que « low »
+    # (appelle les outils d'actualités, signale les données manquantes) ; coût ≈ 7 000 tokens/analyse.
+    groq_reasoning_effort: str = "medium"       # low / medium / high (modèles gpt-oss)
+    groq_max_output_tokens: int = 2500          # raisonnement + réponse ; trop bas = réponse coupée
+    groq_stt_model: str = "whisper-large-v3-turbo"
+    # Protection des coûts (doc 10) : limite par adresse IP sur /api/chat (plan gratuit Groq : 30 req/min, 1000/jour).
+    chat_per_minute: int = 6
+    chat_per_day: int = 60
+
     # Serveur MCP Scrapling (processus séparé, dossier scrapling-mcp/). Interpréteur Python de SON venv ;
     # si absent, détection automatique de scrapling-mcp/.venv. Non configuré = fonctionnalité désactivée.
     scrapling_mcp_python: str | None = None

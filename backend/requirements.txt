@@ -13,3 +13,5 @@ alembic>=1.13,<2.0
 pg8000>=1.31,<2.0
 # Phase 4 — client MCP (serveur Scrapling séparé)
 mcp>=1.2,<2
+# Phase 5 — agent IA (Groq : chat + Whisper)
+groq>=0.30,<1.0

@@ -221,3 +221,27 @@ def test_route_rate_limit_gives_429_with_retry_after(api):
 def test_route_provider_not_configured_gives_503(api):
     r = api.get("/api/economy/indicators")  # FRED non configuré dans ce test
     assert r.status_code == 503
+
+
+def test_current_session_daily_bar_is_provisional():
+    """La barre journalière du jour, marché ouvert, n'est pas une clôture (corrigé après un essai réel)."""
+    from zoneinfo import ZoneInfo
+
+    from app.services.market_engine.engine import is_session_open_bar
+
+    ny = ZoneInfo("America/New_York")
+    bar = datetime(2026, 11, 23, tzinfo=timezone.utc)                       # séance du lundi 23/11
+    assert is_session_open_bar(bar, ny, datetime(2026, 11, 23, 18, 0, tzinfo=timezone.utc))      # 13h New York
+    assert not is_session_open_bar(bar, ny, datetime(2026, 11, 23, 21, 30, tzinfo=timezone.utc))  # 16h30 : clôturée
+    assert not is_session_open_bar(bar, ny, datetime(2026, 11, 24, 15, 0, tzinfo=timezone.utc))   # lendemain
+
+
+@pytest.mark.anyio
+async def test_history_flags_provisional_last_bar():
+    body = {"meta": {"symbol": "NVDA", "type": "Common Stock", "exchange_timezone": "America/New_York"},
+            "values": [{"datetime": "2026-11-23", "open": "1", "high": "2", "low": "1", "close": "1.5"},
+                       {"datetime": "2026-11-20", "open": "1", "high": "2", "low": "1", "close": "1.2"}]}
+    eng = engine_with(td={"/time_series": body})   # horloge fixe : lundi 23/11 15:00 UTC = 10:00 New York
+    h = await eng.history("NVDA")
+    await eng.aclose()
+    assert h.last_bar_provisional and "séance EN COURS" in h.provenance.note
