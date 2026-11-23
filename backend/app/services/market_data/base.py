@@ -144,7 +144,8 @@ class BaseProviderClient:
     def _check_payload(self, endpoint: str, payload: Any) -> None:
         """À surcharger : certains fournisseurs renvoient une erreur avec un HTTP 200."""
 
-    async def _get(self, endpoint: str, params: dict[str, Any], ttl: float) -> ProviderResult:
+    async def _get(self, endpoint: str, params: dict[str, Any], ttl: float,
+                   cache_empty: bool = True) -> ProviderResult:
         clean = {k: v for k, v in params.items() if v is not None}
         cache_key = f"{endpoint}?{sorted(clean.items())}"
         cached = self._cache.get(cache_key)
@@ -173,5 +174,7 @@ class BaseProviderClient:
 
         self._check_payload(endpoint, payload)
         result = ProviderResult(self.name, endpoint, payload)
-        self._cache.set(cache_key, result, ttl)
+        # Une réponse vide peut être ponctuelle : on ne la garde pas en cache si demandé.
+        if cache_empty or payload:
+            self._cache.set(cache_key, result, ttl)
         return result

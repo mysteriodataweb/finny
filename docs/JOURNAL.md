@@ -138,3 +138,45 @@ cd D:\projects\finny\backend
 .venv\Scripts\alembic check                         # vérifier qu'il n'y a pas d'écart
 .venv\Scripts\python -m pytest -q                   # 27 tests
 ```
+
+## 2026-11-23 — Phase 3 : Market Data Engine
+
+```
+Fournisseurs (clients Phase 2b, cache + limite de débit partagés)
+  → MarketDataEngine : normalise, valide, qualifie la fraîcheur      backend/app/services/market_engine/engine.py
+  → Routes /api/... (JSON avec provenance)                          backend/app/api/routes/market.py
+  → Dashboard (rafraîchi 60 s, onglet visible seulement)            frontend/src/components/market/
+  → Enregistrement Neon en arrière-plan (journalier, macro, news)   backend/app/services/market_engine/repository.py
+```
+
+### Routes
+| Route | Données | Coût fournisseur |
+|---|---|---|
+| `GET /api/market/overview` | SPY, QQQ, DIA (ETF répliquant S&P 500, Nasdaq-100, Dow Jones) | 3 crédits Twelve Data, **1 requête groupée**, cache 60 s |
+| `GET /api/market/quotes?symbols=AAPL,NVDA` | Cotations (max 5 symboles) | 1 crédit/symbole |
+| `GET /api/market/history/{symbol}?interval=1day&outputsize=30` | Historique OHLCV validé | 1 crédit, cache 1 h |
+| `GET /api/news?category=general&limit=20` | Actualités Finnhub | cache 5 min |
+| `GET /api/news/company/{symbol}?days=7` | Actualités d'une entreprise | cache 10 min |
+| `GET /api/economy/indicators` | 6 séries FRED (dernière + précédente valeur) | cache 1 h |
+
+Documentation interactive : `https://finny-api-b51f.onrender.com/docs`.
+
+### Fraîcheur (doc 12 : « ne jamais présenter du différé comme du temps réel »)
+| Statut | Quand |
+|---|---|
+| `delayed` (« Différé ») | Cotation récente. Le plan gratuit ne prouve pas le temps réel → **jamais `real_time`**. Marché fermé : « dernier cours de clôture du … » |
+| `stale` (« Périmé ») | Dernière séance > 5 jours, ou marché ouvert mais cotation > 30 min |
+| `historical` | Historique, indicateurs FRED (publiés avec décalage) |
+| `unavailable` | Prix absent/invalide, symbole hors plan, horodatage manquant → **prix `null`, jamais 0 ni une valeur inventée** |
+
+### Validation
+Barre écartée si : prix ≤ 0, haut < bas, clôture hors [bas, haut], date illisible. Le nombre de barres écartées
+est renvoyé (`rejected_bars`). Heures intraday converties depuis le fuseau de la place (`exchange_timezone`) vers UTC.
+
+### Temps réel : pourquoi pas de WebSocket
+Le doc 12 demande le WebSocket « lorsque l'abonnement le permet ». Sur nos plans gratuits ce n'est pas vérifié ;
+on applique donc l'alternative prévue : **rafraîchissement périodique contrôlé** (60 s, pause si l'onglet est
+caché, pause du délai `Retry-After` en cas de quota atteint). Le cache serveur fait que plusieurs visiteurs
+ne consomment pas plus de quota.
+
+Tests : 57 (dont 4 d'enregistrement sur Neon en transaction annulée). Vérifié avec les vraies API.

@@ -1,0 +1,147 @@
+/** Accès à l'API Finny (backend FastAPI). Types alignés sur backend/app/services/market_engine/schemas.py. */
+
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+
+export type Freshness = "real_time" | "delayed" | "historical" | "stale" | "unavailable";
+
+export type Provenance = {
+  source: string;
+  retrieved_at: string;
+  market_time: string | null;
+  freshness: Freshness;
+  from_cache: boolean;
+  note: string | null;
+};
+
+export type Quote = {
+  symbol: string;
+  name: string | null;
+  exchange: string | null;
+  currency: string | null;
+  price: number | null;
+  previous_close: number | null;
+  change: number | null;
+  change_percent: number | null;
+  volume: number | null;
+  trading_day: string | null;
+  market_open: boolean | null;
+  tracks_index: string | null;
+  provenance: Provenance;
+};
+
+export type Bar = { time: string; open: number | null; high: number | null; low: number | null; close: number; volume: number | null };
+
+export type History = {
+  symbol: string;
+  interval: string;
+  currency: string | null;
+  bars: Bar[];
+  rejected_bars: number;
+  provenance: Provenance;
+};
+
+export type NewsItem = {
+  id: string;
+  headline: string;
+  summary: string | null;
+  url: string | null;
+  image_url: string | null;
+  publisher: string | null;
+  category: string | null;
+  related_symbols: string[];
+  published_at: string | null;
+  provenance: Provenance;
+};
+
+export type IndicatorValue = {
+  series_id: string;
+  theme: string;
+  label: string;
+  value: number | null;
+  observation_date: string | null;
+  previous_value: number | null;
+  previous_date: string | null;
+  provenance: Provenance;
+};
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+    public retryAfter?: number,
+  ) {
+    super(message);
+  }
+}
+
+export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, { signal, cache: "no-store" });
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "AbortError") throw e;
+    throw new ApiError("API injoignable (le serveur gratuit peut mettre ~1 min à se réveiller)", 0);
+  }
+  if (!response.ok) {
+    let detail = `HTTP ${response.status}`;
+    try {
+      const body = await response.json();
+      if (typeof body?.detail === "string") detail = body.detail;
+    } catch {
+      /* corps non JSON */
+    }
+    const retry = Number(response.headers.get("Retry-After"));
+    throw new ApiError(detail, response.status, Number.isFinite(retry) && retry > 0 ? retry : undefined);
+  }
+  return (await response.json()) as T;
+}
+
+// ------------------------------------------------------------------ formatage (fr-FR)
+export function formatNumber(value: number | null | undefined, digits = 2): string {
+  if (value === null || value === undefined) return "—";
+  return value.toLocaleString("fr-FR", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
+
+export function formatPrice(value: number | null | undefined, currency?: string | null): string {
+  if (value === null || value === undefined) return "—";
+  return value.toLocaleString("fr-FR", {
+    style: currency ? "currency" : "decimal",
+    currency: currency ?? undefined,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+export function formatPercent(value: number | null | undefined): string {
+  if (value === null || value === undefined) return "—";
+  const sign = value > 0 ? "+" : "";
+  return `${sign}${value.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`;
+}
+
+/** Affiché à l'heure du Maroc (doc 3), avec le fuseau explicite. */
+export function formatDateTime(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleString("fr-FR", {
+    timeZone: "Africa/Casablanca",
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZoneName: "short",
+  });
+}
+
+export function formatDate(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  return new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString("fr-FR", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+export const SOURCE_LABELS: Record<string, string> = {
+  twelvedata: "Twelve Data",
+  finnhub: "Finnhub",
+  fred: "FRED",
+};

@@ -48,13 +48,14 @@ class FinnhubClient(BaseProviderClient):
     async def market_news(self, category: str = "general") -> ProviderResult:
         if category not in NEWS_CATEGORIES:
             raise ValueError(f"Catégorie inconnue : {category}")
-        return await self._get("/news", {"category": category}, ttl=300)
+        return await self._get("/news", {"category": category}, ttl=300, cache_empty=False)
 
     async def company_news(self, symbol: str, start: date, end: date) -> ProviderResult:
         if start > end:
             raise ValueError("start doit précéder end")
         return await self._get(
-            "/company-news", {"symbol": symbol.upper(), "from": start.isoformat(), "to": end.isoformat()}, ttl=600
+            "/company-news", {"symbol": symbol.upper(), "from": start.isoformat(), "to": end.isoformat()}, ttl=600,
+            cache_empty=False,
         )
 
     async def earnings_calendar(self, start: date, end: date) -> ProviderResult:

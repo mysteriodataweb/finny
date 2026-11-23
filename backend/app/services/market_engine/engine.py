@@ -1,0 +1,281 @@
+"""Market Data Engine : point d'entrée UNIQUE vers les données de marché (doc 12 §3).
+
+Rôles : collecter (clients Phase 2b, avec cache et limite de débit partagés),
+valider, normaliser, qualifier la fraîcheur, et distribuer aux routes API.
+Règle absolue : une donnée invalide ou absente devient `None` / `unavailable`,
+elle n'est jamais remplacée par une valeur générée.
+"""
+from __future__ import annotations
+
+import logging
+import math
+from datetime import date, datetime, timedelta, timezone, tzinfo
+from typing import Any
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from app.services.market_data import (
+    FRED_SERIES,
+    INDEX_PROXIES,
+    FinnhubClient,
+    FredClient,
+    ProviderError,
+    TwelveDataClient,
+)
+from app.services.market_data.base import ProviderResult
+
+from .schemas import Bar, Freshness, History, IndicatorValue, NewsItem, Provenance, Quote
+
+logger = logging.getLogger("finny.engine")
+
+# Au-delà, le « dernier cours » n'est plus présenté comme actuel (couvre week-end + jour férié).
+STALE_AFTER_DAYS = 5
+# Marché ouvert mais dernière cotation plus vieille que ce délai : donnée périmée.
+STALE_INTRADAY = timedelta(minutes=30)
+MAX_QUOTE_SYMBOLS = 5  # protège le quota Twelve Data (8 crédits/min sur le plan gratuit)
+
+
+class EngineUnavailable(Exception):
+    """Fournisseur non configuré (clé absente)."""
+
+
+# --------------------------------------------------------------------------- conversions sûres
+def to_float(value: Any) -> float | None:
+    """Convertit une valeur fournisseur en nombre ; None si absente ou non numérique."""
+    if value is None or value == "" or value == ".":
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def from_unix(ts: Any) -> datetime | None:
+    number = to_float(ts)
+    return datetime.fromtimestamp(number, tz=timezone.utc) if number and number > 0 else None
+
+
+def parse_day(value: Any) -> date | None:
+    try:
+        return date.fromisoformat(str(value)[:10])
+    except (TypeError, ValueError):
+        return None
+
+
+def exchange_tz(name: str | None) -> tzinfo:
+    try:
+        return ZoneInfo(name) if name else timezone.utc
+    except (ZoneInfoNotFoundError, ValueError):
+        return timezone.utc
+
+
+def parse_bar_time(value: str, tz: tzinfo = timezone.utc) -> datetime:
+    """Twelve Data : 'YYYY-MM-DD' (journalier, date de séance) ou 'YYYY-MM-DD HH:MM:SS' exprimé dans
+    le fuseau de la place (meta.exchange_timezone), converti ici en UTC."""
+    text = value.strip()
+    if " " not in text:  # barre journalière : on garde la date de séance, à minuit UTC
+        return datetime.fromisoformat(f"{text}T00:00:00").replace(tzinfo=timezone.utc)
+    parsed = datetime.fromisoformat(text)
+    return (parsed if parsed.tzinfo else parsed.replace(tzinfo=tz)).astimezone(timezone.utc)
+
+
+# --------------------------------------------------------------------------- fraîcheur
+def quote_freshness(market_open: bool | None, market_time: datetime | None, trading_day: date | None,
+                    now: datetime) -> tuple[Freshness, str]:
+    """Qualifie une cotation. Le plan gratuit ne prouve pas le temps réel : au mieux « différé »."""
+    if trading_day is None and market_time is None:
+        return Freshness.UNAVAILABLE, "Horodatage absent : fraîcheur impossible à vérifier."
+    reference_day = trading_day or market_time.date()
+    if (now.date() - reference_day).days > STALE_AFTER_DAYS:
+        return Freshness.STALE, f"Dernière cotation du {reference_day.isoformat()} : donnée périmée."
+    if market_open:
+        if market_time and now - market_time > STALE_INTRADAY:
+            return Freshness.STALE, "Marché ouvert mais cotation de plus de 30 min."
+        return Freshness.DELAYED, "Cours différé (le plan gratuit ne garantit pas le temps réel)."
+    return Freshness.DELAYED, f"Marché fermé : dernier cours de clôture du {reference_day.isoformat()}."
+
+
+# --------------------------------------------------------------------------- normalisation
+def normalize_td_quote(symbol: str, raw: dict | None, result: ProviderResult, now: datetime) -> Quote:
+    proxy = INDEX_PROXIES.get(symbol, {})
+    tracks = proxy.get("index")
+
+    def unavailable(note: str) -> Quote:
+        return Quote(symbol=symbol, tracks_index=tracks, provenance=Provenance(
+            source=result.provider, retrieved_at=result.fetched_at, from_cache=result.from_cache,
+            freshness=Freshness.UNAVAILABLE, note=note))
+
+    if not isinstance(raw, dict):
+        return unavailable("Réponse absente pour ce symbole.")
+    if raw.get("status") == "error":
+        return unavailable(str(raw.get("message", "Erreur du fournisseur.")))
+
+    price = to_float(raw.get("close"))
+    if price is None or price <= 0:
+        return unavailable("Prix absent ou invalide dans la réponse du fournisseur.")
+
+    market_time = from_unix(raw.get("last_quote_at")) or from_unix(raw.get("timestamp"))
+    trading_day = parse_day(raw.get("datetime"))
+    market_open = raw.get("is_market_open") if isinstance(raw.get("is_market_open"), bool) else None
+    freshness, note = quote_freshness(market_open, market_time, trading_day, now)
+    if proxy:
+        note = f"{note} {proxy['note']}."
+
+    return Quote(
+        symbol=symbol,
+        name=raw.get("name"),
+        exchange=raw.get("exchange"),
+        currency=raw.get("currency"),
+        price=price,
+        previous_close=to_float(raw.get("previous_close")),
+        change=to_float(raw.get("change")),
+        change_percent=to_float(raw.get("percent_change")),
+        volume=to_float(raw.get("volume")),
+        trading_day=trading_day,
+        market_open=market_open,
+        tracks_index=tracks,
+        provenance=Provenance(source=result.provider, retrieved_at=result.fetched_at, market_time=market_time,
+                              freshness=freshness, from_cache=result.from_cache, note=note),
+    )
+
+
+def validate_bar(raw: dict, tz: tzinfo = timezone.utc) -> Bar | None:
+    """Écarte une barre incohérente plutôt que de l'afficher (prix ≤ 0, haut < bas, clôture hors bornes)."""
+    try:
+        time_ = parse_bar_time(str(raw["datetime"]), tz)
+    except (KeyError, ValueError):
+        return None
+    o, h, l, c, v = (to_float(raw.get(k)) for k in ("open", "high", "low", "close", "volume"))
+    if c is None or c <= 0:
+        return None
+    if any(x is not None and x <= 0 for x in (o, h, l)):
+        return None
+    if h is not None and l is not None and (h < l or not (l <= c <= h)):
+        return None
+    if v is not None and v < 0:
+        return None
+    return Bar(time=time_, open=o, high=h, low=l, close=c, volume=v)
+
+
+# --------------------------------------------------------------------------- moteur
+class MarketDataEngine:
+    def __init__(self, twelvedata: TwelveDataClient | None, finnhub: FinnhubClient | None,
+                 fred: FredClient | None, clock=lambda: datetime.now(timezone.utc)):
+        self.twelvedata = twelvedata
+        self.finnhub = finnhub
+        self.fred = fred
+        self._now = clock
+
+    async def aclose(self) -> None:
+        for client in (self.twelvedata, self.finnhub, self.fred):
+            if client is not None:
+                await client.aclose()
+
+    @staticmethod
+    def _require(client, name: str):
+        if client is None:
+            raise EngineUnavailable(f"{name} n'est pas configuré (clé API absente).")
+        return client
+
+    # ---------------------------------------------------------------- cotations
+    async def quotes(self, symbols: list[str]) -> list[Quote]:
+        td = self._require(self.twelvedata, "Twelve Data")
+        wanted = sorted({s.upper() for s in symbols})
+        if not wanted:
+            raise ValueError("Aucun symbole demandé.")
+        if len(wanted) > MAX_QUOTE_SYMBOLS:
+            raise ValueError(f"Au plus {MAX_QUOTE_SYMBOLS} symboles par requête (quota du plan gratuit).")
+        result = await td.quotes(wanted)
+        now = self._now()
+        return [normalize_td_quote(s, result.data.get(s), result, now) for s in wanted]
+
+    async def overview(self) -> list[Quote]:
+        """Grands indices via les ETF qui les répliquent (indices hors plan gratuit)."""
+        return await self.quotes(list(INDEX_PROXIES))
+
+    # ---------------------------------------------------------------- historique
+    async def history(self, symbol: str, interval: str = "1day", outputsize: int = 30) -> History:
+        td = self._require(self.twelvedata, "Twelve Data")
+        result = await td.time_series(symbol, interval, outputsize)
+        meta = result.data.get("meta", {}) if isinstance(result.data, dict) else {}
+        raw_values = result.data.get("values", []) if isinstance(result.data, dict) else []
+        tz = exchange_tz(meta.get("exchange_timezone"))
+        bars = [b for b in (validate_bar(v, tz) for v in raw_values) if b is not None]
+        bars.sort(key=lambda b: b.time)
+        rejected = len(raw_values) - len(bars)
+        note = f"{rejected} barre(s) incohérente(s) écartée(s)." if rejected else None
+        return History(
+            symbol=symbol.upper(), interval=interval, currency=meta.get("currency"), exchange=meta.get("exchange"),
+            asset_type=meta.get("type"), bars=bars, rejected_bars=rejected,
+            provenance=Provenance(
+                source=result.provider, retrieved_at=result.fetched_at, from_cache=result.from_cache,
+                market_time=bars[-1].time if bars else None,
+                freshness=Freshness.HISTORICAL if bars else Freshness.UNAVAILABLE, note=note),
+        )
+
+    # ---------------------------------------------------------------- actualités
+    def _news(self, raw_items: list, result: ProviderResult, limit: int) -> list[NewsItem]:
+        items: list[NewsItem] = []
+        for raw in raw_items:
+            headline = (raw.get("headline") or "").strip() if isinstance(raw, dict) else ""
+            if not headline or raw.get("id") is None:
+                continue  # sans titre ni identifiant : non affichable ni traçable
+            published = from_unix(raw.get("datetime"))
+            related = [s.strip().upper() for s in str(raw.get("related") or "").split(",") if s.strip()]
+            items.append(NewsItem(
+                id=str(raw["id"]), headline=headline, summary=(raw.get("summary") or None),
+                url=raw.get("url") or None, image_url=raw.get("image") or None, publisher=raw.get("source"),
+                category=raw.get("category"), related_symbols=related, published_at=published,
+                provenance=Provenance(source=result.provider, retrieved_at=result.fetched_at,
+                                      market_time=published, from_cache=result.from_cache,
+                                      freshness=Freshness.DELAYED if published else Freshness.UNAVAILABLE),
+            ))
+        items.sort(key=lambda n: n.published_at or datetime.min.replace(tzinfo=timezone.utc), reverse=True)
+        return items[:limit]
+
+    async def market_news(self, category: str = "general", limit: int = 20) -> list[NewsItem]:
+        fh = self._require(self.finnhub, "Finnhub")
+        result = await fh.market_news(category)
+        return self._news(result.data if isinstance(result.data, list) else [], result, limit)
+
+    async def company_news(self, symbol: str, days: int = 7, limit: int = 20) -> list[NewsItem]:
+        fh = self._require(self.finnhub, "Finnhub")
+        end = self._now().date()
+        result = await fh.company_news(symbol, end - timedelta(days=days), end)
+        return self._news(result.data if isinstance(result.data, list) else [], result, limit)
+
+    # ---------------------------------------------------------------- macroéconomie
+    async def indicator(self, series_id: str) -> IndicatorValue:
+        fred = self._require(self.fred, "FRED")
+        meta = FRED_SERIES.get(series_id)
+        if meta is None:
+            raise ValueError(f"Série non suivie : {series_id}")
+        result = await fred.observations(series_id, limit=2)
+        obs = [o for o in result.data["observations"] if o["value"] is not None]
+        latest = obs[0] if obs else None
+        previous = obs[1] if len(obs) > 1 else None
+        return IndicatorValue(
+            series_id=series_id, theme=meta["theme"], label=meta["label"],
+            value=latest["value"] if latest else None,
+            observation_date=parse_day(latest["date"]) if latest else None,
+            previous_value=previous["value"] if previous else None,
+            previous_date=parse_day(previous["date"]) if previous else None,
+            provenance=Provenance(
+                source=result.provider, retrieved_at=result.fetched_at, from_cache=result.from_cache,
+                freshness=Freshness.HISTORICAL if latest else Freshness.UNAVAILABLE,
+                note="Indicateur publié avec un décalage ; la date est celle de la période observée."),
+        )
+
+    async def indicators(self) -> list[IndicatorValue]:
+        out: list[IndicatorValue] = []
+        for series_id in FRED_SERIES:
+            try:
+                out.append(await self.indicator(series_id))
+            except ProviderError as exc:  # une série en erreur n'empêche pas les autres
+                logger.warning("FRED %s indisponible : %s", series_id, exc)
+                meta = FRED_SERIES[series_id]
+                out.append(IndicatorValue(
+                    series_id=series_id, theme=meta["theme"], label=meta["label"], value=None, observation_date=None,
+                    provenance=Provenance(source="fred", retrieved_at=self._now(),
+                                          freshness=Freshness.UNAVAILABLE, note=exc.message)))
+        return out
