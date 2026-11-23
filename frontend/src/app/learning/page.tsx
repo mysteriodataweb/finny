@@ -1,11 +1,26 @@
-import { GraduationCap, MessageCircle } from "lucide-react";
-import { ModulePage, type Section } from "@/components/ModulePage";
+import { ChatPanel } from "@/components/chat/ChatPanel";
+import { Card } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { getNavItem } from "@/lib/nav";
 
-const SECTIONS: Section[] = [
-  { title: "Poser une question", icon: MessageCircle, empty: "Assistant pas encore connecté", text: "Bourse, actions, ETF, obligations, dividendes, analyse fondamentale et technique, gestion des risques.", wide: true },
-  { title: "Thèmes", icon: GraduationCap, empty: "Contenu à venir", text: "Explications adaptées à un niveau débutant, en français ou en anglais.", tabs: ["Débutant", "Intermédiaire"], wide: true },
+// Thèmes du doc 3 (Learning Assistant).
+const SUGGESTIONS = [
+  "C'est quoi une action, simplement ?",
+  "Quelle différence entre une action et un ETF ?",
+  "Comment fonctionnent les obligations et les taux d'intérêt ?",
+  "C'est quoi un dividende ?",
+  "Explique-moi l'analyse fondamentale et l'analyse technique.",
+  "Comment gérer le risque quand on débute ?",
+  "What is diversification and why does it matter?",
 ];
 
 export default function LearningPage() {
-  return <ModulePage href="/learning" sections={SECTIONS} />;
+  return (
+    <>
+      <PageHeader item={{ ...getNavItem("/learning"), phase: "—" }} />
+      <Card title="Posez votre question">
+        <ChatPanel suggestions={SUGGESTIONS} placeholder="Bourse, ETF, obligations, dividendes, risques… (français ou anglais)" />
+      </Card>
+    </>
+  );
 }

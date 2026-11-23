@@ -61,6 +61,8 @@ class History(BaseModel):
     asset_type: str | None = None
     bars: list[Bar]                      # du plus ancien au plus récent
     rejected_bars: int = 0               # barres écartées par la validation
+    # Dernière barre journalière = séance EN COURS (non clôturée) : sa « clôture » est provisoire.
+    last_bar_provisional: bool = False
     provenance: Provenance
 
 

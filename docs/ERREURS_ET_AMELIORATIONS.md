@@ -88,3 +88,17 @@
 ### Améliorations proposées
 - Ajouter un domaine à `allowed_domains.txt` = décision humaine après lecture de ses conditions d'utilisation.
 - Phase 9 : installer le serveur sur Render (même service, second interpréteur) ou en service séparé (HTTP + jeton).
+
+## Phase 5a — 2026-11-23
+
+| Problème | Explication | Solution |
+|---|---|---|
+| `.env.example` annonçait `GROQ_LLM_MODEL`, le code lisait `GROQ_MODEL` | Un modèle réglé dans `.env` aurait été ignoré sans message | Les deux noms sont acceptés (`AliasChoices`) |
+| Test d'heure du Maroc faux | J'avais supposé UTC+1 toute l'année ; **tzdata 2026.6 indique UTC+0 depuis fin 2026** | Le test calcule l'heure attendue avec tzdata au lieu d'une valeur codée en dur |
+| Détection de langue ratée sur « Qu'est-ce qu'un ETF ? » | Les élisions françaises n'étaient pas découpées | Découpage sur apostrophes/traits d'union + particules (qu', l', c'…) |
+| Voir le tableau « Ce que les essais réels ont révélé » dans JOURNAL.md | — | — |
+
+### Améliorations proposées
+- Ajouter **`GROQ_API_KEY` sur Render** (dashboard → finny-api → Environment) : sans elle, `/api/chat` répond 503 en production.
+- Plus tard : enregistrer les analyses dans la table `analyses` (faits / hypothèses / prévisions séparés).
+- Authentification (Phase 9) : la limite par IP n'est qu'une protection provisoire du quota.

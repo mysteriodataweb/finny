@@ -1,0 +1,1 @@
+"""Calculs financiers déterministes."""

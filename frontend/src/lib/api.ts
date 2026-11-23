@@ -96,6 +96,44 @@ export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> 
   return (await response.json()) as T;
 }
 
+export async function apiPost<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal,
+    });
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "AbortError") throw e;
+    throw new ApiError("API injoignable (le serveur gratuit peut mettre ~1 min à se réveiller)", 0);
+  }
+  if (!response.ok) {
+    let detail = `HTTP ${response.status}`;
+    try {
+      const data = await response.json();
+      if (typeof data?.detail === "string") detail = data.detail;
+    } catch {
+      /* corps non JSON */
+    }
+    const retry = Number(response.headers.get("Retry-After"));
+    throw new ApiError(detail, response.status, Number.isFinite(retry) && retry > 0 ? retry : undefined);
+  }
+  return (await response.json()) as T;
+}
+
+// ------------------------------------------------------------------ agent IA
+export type ChatMessage = { role: "user" | "assistant"; content: string };
+export type ToolUsed = { name: string; ok: boolean; source: string | null; error: string | null };
+export type ChatResponse = {
+  answer: string;
+  language: string | null;
+  model: string;
+  tools_used: ToolUsed[];
+  disclaimer: string;
+};
+
 // ------------------------------------------------------------------ formatage (fr-FR)
 export function formatNumber(value: number | null | undefined, digits = 2): string {
   if (value === null || value === undefined) return "—";

@@ -36,7 +36,7 @@ class RedactSecretsFilter(logging.Filter):
 
 def _secret_values(settings: Settings) -> list[str]:
     values = []
-    for field in ("twelvedata_api_key", "finnhub_api_key", "fred_api_key", "database_url"):
+    for field in ("twelvedata_api_key", "finnhub_api_key", "fred_api_key", "groq_api_key", "database_url"):
         value = getattr(settings, field, None)
         if value is not None:
             values.append(value.get_secret_value().strip())

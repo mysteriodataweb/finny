@@ -1,14 +1,40 @@
-import { Activity, Bell, Brain, Building2, ShieldAlert } from "lucide-react";
-import { ModulePage, type Section } from "@/components/ModulePage";
+import { Activity, Bell, Building2 } from "lucide-react";
+import { ChatPanel } from "@/components/chat/ChatPanel";
+import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { getNavItem } from "@/lib/nav";
 
-const SECTIONS: Section[] = [
-  { title: "Mouvements inhabituels", icon: Activity, empty: "Aucun mouvement détecté", text: "Hausses et baisses significatives, changements de volatilité.", phase: "3" },
-  { title: "Événements d'entreprises", icon: Building2, empty: "Aucun événement", text: "Annonces importantes et calendrier des résultats (Finnhub).", phase: "3" },
-  { title: "Analyste IA", icon: Brain, empty: "Aucune analyse", text: "Explications fondées sur des données vérifiables : faits, interprétations, hypothèses et prévisions clairement séparés.", wide: true },
-  { title: "Risques et opportunités", icon: ShieldAlert, empty: "Rien à signaler", text: "Les risques sont toujours présentés avant les opportunités.", tabs: ["Risques", "Opportunités"] },
-  { title: "Alertes", icon: Bell, empty: "Aucune alerte configurée", text: "Alertes et notifications configurables." },
+const SUGGESTIONS = [
+  "Comment se porte NVIDIA sur le dernier mois ? Chiffres clés et risques.",
+  "Résume l'état des marchés américains aujourd'hui.",
+  "Quels indicateurs économiques surveiller en ce moment et pourquoi ?",
+  "What happened to Apple stock over the last 3 months?",
 ];
 
 export default function IntelligencePage() {
-  return <ModulePage href="/intelligence" sections={SECTIONS} />;
+  return (
+    <>
+      <PageHeader item={{ ...getNavItem("/intelligence"), phase: "—" }} />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <Card title="Analyste IA">
+          <ChatPanel
+            suggestions={SUGGESTIONS}
+            placeholder="Demandez une analyse : une action, le marché, un indicateur… (français ou anglais)"
+          />
+        </Card>
+        <div className="flex min-w-0 flex-col gap-6">
+          <Card title="Mouvements inhabituels">
+            <EmptyState icon={Activity} title="Détection à venir" text="Hausses, baisses et volatilité inhabituelles calculées en Python." phase="5" compact />
+          </Card>
+          <Card title="Événements d'entreprises">
+            <EmptyState icon={Building2} title="Calendrier à venir" text="Publications de résultats (Finnhub)." phase="5" compact />
+          </Card>
+          <Card title="Alertes">
+            <EmptyState icon={Bell} title="Aucune alerte configurée" text="Alertes et notifications configurables." phase="5" compact />
+          </Card>
+        </div>
+      </div>
+    </>
+  );
 }

@@ -32,6 +32,9 @@ STALE_AFTER_DAYS = 5
 # Marché ouvert mais dernière cotation plus vieille que ce délai : donnée périmée.
 STALE_INTRADAY = timedelta(minutes=30)
 MAX_QUOTE_SYMBOLS = 5  # protège le quota Twelve Data (8 crédits/min sur le plan gratuit)
+# Heure de clôture des marchés actions américains (heure locale de la place). Simplification documentée :
+# ne tient pas compte des demi-séances (veilles de fêtes).
+US_CLOSE_HOUR = 16
 
 
 class EngineUnavailable(Exception):
@@ -93,6 +96,16 @@ def quote_freshness(market_open: bool | None, market_time: datetime | None, trad
             return Freshness.STALE, "Marché ouvert mais cotation de plus de 30 min."
         return Freshness.DELAYED, "Cours différé (le plan gratuit ne garantit pas le temps réel)."
     return Freshness.DELAYED, f"Marché fermé : dernier cours de clôture du {reference_day.isoformat()}."
+
+
+def is_session_open_bar(bar_time: datetime, tz: tzinfo, now: datetime) -> bool:
+    """Vrai si une barre journalière correspond à la séance du jour, pas encore clôturée.
+
+    bar_time : date de séance (minuit UTC, cf. parse_bar_time). On compare avec la date et l'heure
+    locales de la place : même jour et avant l'heure de clôture -> séance en cours.
+    """
+    local_now = now.astimezone(tz)
+    return bar_time.date() >= local_now.date() and local_now.hour < US_CLOSE_HOUR
 
 
 # --------------------------------------------------------------------------- normalisation
@@ -203,10 +216,15 @@ class MarketDataEngine:
         bars = [b for b in (validate_bar(v, tz) for v in raw_values) if b is not None]
         bars.sort(key=lambda b: b.time)
         rejected = len(raw_values) - len(bars)
-        note = f"{rejected} barre(s) incohérente(s) écartée(s)." if rejected else None
+        notes = [f"{rejected} barre(s) incohérente(s) écartée(s)."] if rejected else []
+        provisional = interval == "1day" and bool(bars) and is_session_open_bar(bars[-1].time, tz, self._now())
+        if provisional:
+            notes.append(f"La barre du {bars[-1].time.date().isoformat()} est la séance EN COURS : "
+                         "sa valeur de « clôture » est provisoire (dernier cours connu).")
+        note = " ".join(notes) or None
         return History(
             symbol=symbol.upper(), interval=interval, currency=meta.get("currency"), exchange=meta.get("exchange"),
-            asset_type=meta.get("type"), bars=bars, rejected_bars=rejected,
+            asset_type=meta.get("type"), bars=bars, rejected_bars=rejected, last_bar_provisional=provisional,
             provenance=Provenance(
                 source=result.provider, retrieved_at=result.fetched_at, from_cache=result.from_cache,
                 market_time=bars[-1].time if bars else None,
