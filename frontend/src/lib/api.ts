@@ -123,6 +123,32 @@ export async function apiPost<T>(path: string, body: unknown, signal?: AbortSign
   return (await response.json()) as T;
 }
 
+/** Envoi d'un fichier (multipart/form-data). */
+export async function apiUpload<T>(path: string, field: string, file: Blob, filename: string): Promise<T> {
+  const form = new FormData();
+  form.append(field, file, filename);
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, { method: "POST", body: form });
+  } catch {
+    throw new ApiError("API injoignable (le serveur gratuit peut mettre ~1 min à se réveiller)", 0);
+  }
+  if (!response.ok) {
+    let detail = `HTTP ${response.status}`;
+    try {
+      const data = await response.json();
+      if (typeof data?.detail === "string") detail = data.detail;
+    } catch {
+      /* corps non JSON */
+    }
+    const retry = Number(response.headers.get("Retry-After"));
+    throw new ApiError(detail, response.status, Number.isFinite(retry) && retry > 0 ? retry : undefined);
+  }
+  return (await response.json()) as T;
+}
+
+export type Transcript = { text: string; language: string | null; duration_s: number | null; model: string };
+
 // ------------------------------------------------------------------ agent IA
 export type ChatMessage = { role: "user" | "assistant"; content: string };
 export type ToolUsed = { name: string; ok: boolean; source: string | null; error: string | null };

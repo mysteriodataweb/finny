@@ -9,7 +9,7 @@ truststore.inject_into_ssl()
 from fastapi import FastAPI  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 
-from app.api.routes import chat, health, market, web  # noqa: E402
+from app.api.routes import chat, health, market, speech, web  # noqa: E402
 from app.config import Settings, get_settings  # noqa: E402
 from app.logging_utils import install_secret_redaction  # noqa: E402
 from app.services.market_data import FinnhubClient, FredClient, TwelveDataClient  # noqa: E402
@@ -18,6 +18,7 @@ from app.services.ai.agent import FinnyAgent  # noqa: E402
 from app.services.ai.llm import GroqLLM  # noqa: E402
 from app.services.ai.tools import ToolContext  # noqa: E402
 from app.services.scrapling_client import build_scrapling_client  # noqa: E402
+from app.services.speech.stt import GroqTranscriber  # noqa: E402
 
 settings = get_settings()
 logging.basicConfig(level=settings.log_level)
@@ -44,6 +45,11 @@ def build_llm(s: Settings) -> GroqLLM | None:
                    max_output_tokens=s.groq_max_output_tokens) if key else None
 
 
+def build_transcriber(s: Settings) -> GroqTranscriber | None:
+    key = s.groq_api_key.get_secret_value().strip() if s.groq_api_key else ""
+    return GroqTranscriber(key, s.groq_stt_model) if key else None
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.engine = build_engine(settings)
@@ -51,7 +57,11 @@ async def lifespan(app: FastAPI):
     llm = build_llm(settings)
     app.state.agent = FinnyAgent(llm, ToolContext(app.state.engine, app.state.scrapling)) if llm else None
     app.state.chat_limiter = chat.build_chat_limiter()
+    app.state.transcriber = build_transcriber(settings)
+    app.state.speech_limiter = chat.IpRateLimiter(settings.speech_per_minute, settings.speech_per_day)
     yield
+    if app.state.transcriber:
+        await app.state.transcriber.aclose()
     if llm:
         await llm.aclose()
     await app.state.scrapling.aclose()
@@ -72,6 +82,7 @@ app.include_router(health.router)
 app.include_router(market.router)
 app.include_router(web.router)
 app.include_router(chat.router)
+app.include_router(speech.router)
 
 
 @app.get("/")

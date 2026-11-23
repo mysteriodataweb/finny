@@ -6,6 +6,7 @@ import remarkGfm from "remark-gfm";
 import { Bot, Loader2, Send, UserRound, Wrench } from "lucide-react";
 import type { ChatMessage, ChatResponse, ToolUsed } from "@/lib/api";
 import { ApiError, SOURCE_LABELS, apiPost } from "@/lib/api";
+import { VoiceButton } from "./VoiceButton";
 
 type Entry = ChatMessage & { tools?: ToolUsed[]; error?: boolean };
 
@@ -149,6 +150,10 @@ export function ChatPanel({ suggestions, placeholder }: { suggestions: string[];
           placeholder={placeholder}
           className="min-h-11 flex-1 resize-none rounded-2xl bg-surface px-4 py-2.5 text-sm placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-burgundy/40"
         />
+        <VoiceButton
+          disabled={busy}
+          onText={(text) => setInput((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text))}
+        />
         <button
           type="submit"
           disabled={busy || !input.trim()}
@@ -159,7 +164,7 @@ export function ChatPanel({ suggestions, placeholder }: { suggestions: string[];
         </button>
       </form>
       <p className="text-[11px] text-muted">
-        Contenu éducatif, pas un conseil en investissement. Finny n&apos;exécute aucune transaction réelle. Les analyses
+        🎤 Le texte dicté est placé dans la zone de saisie pour être relu avant envoi. Contenu éducatif, pas un conseil en investissement. Finny n&apos;exécute aucune transaction réelle. Les analyses
         approfondies consomment le quota gratuit : environ une par minute.
       </p>
     </div>
