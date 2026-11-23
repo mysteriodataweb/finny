@@ -52,6 +52,9 @@ class Settings(BaseSettings):
     # Protection des coûts (doc 10) : limite par adresse IP sur /api/chat (plan gratuit Groq : 30 req/min, 1000/jour).
     chat_per_minute: int = 6
     chat_per_day: int = 60
+    # Transcriptions (Groq Whisper gratuit : 20 req/min, 7 200 s d'audio par heure).
+    speech_per_minute: int = 6
+    speech_per_day: int = 100
 
     # Serveur MCP Scrapling (processus séparé, dossier scrapling-mcp/). Interpréteur Python de SON venv ;
     # si absent, détection automatique de scrapling-mcp/.venv. Non configuré = fonctionnalité désactivée.

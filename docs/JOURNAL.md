@@ -249,3 +249,21 @@ gratuit (au-delà : message « réessayez dans N s »). Une question pédagogiqu
 - Aucune donnée fondamentale (chiffre d'affaires, bénéfices) n'est encore disponible : l'agent le signale.
 
 Tests : 92 (LLM simulé pour la mécanique) + `scripts/check_agent.py` (vrai modèle).
+
+## 2026-11-23 — Phase 5b : messages vocaux (Groq Whisper)
+
+| Fichier | Rôle |
+|---|---|
+| `backend/app/services/speech/stt.py` | Transcription : format/taille vérifiés (≤ 10 Mo ; flac, mp3, mp4, m4a, ogg, wav, webm), modèle lu dans `.env` (`GROQ_STT_MODEL`) |
+| `backend/app/api/routes/speech.py` | `POST /api/speech/transcribe` (multipart), limite par IP (6/min, 100/jour), lecture bornée du fichier |
+| `frontend/src/components/chat/VoiceButton.tsx` | Bouton micro (MediaRecorder) ; arrêt automatique à 2 min ; gestion du refus d'accès au micro |
+
+**Vérifié avec un vrai fichier audio** (généré par la synthèse vocale de Windows, voix « Hortense », fr-FR) :
+`verbose_json` renvoie `text`, `language` (« French ») et `duration` → la route renvoie `{"language": "fr", "duration_s": 5.38}`.
+
+- Le paramètre `prompt` de Whisper (vocabulaire : Finny, NVIDIA, ETF, S&P 500…) corrige « Nvidia » → « NVIDIA ».
+- « Finny » reste transcrit « Fini » avec cette voix de synthèse (qui prononce « fi-ni », un vrai mot français).
+  Pas de correction automatique (elle casserait « j'ai fini ») : **le texte dicté est placé dans la zone de saisie
+  pour être relu**, jamais envoyé directement.
+
+Tests : 107 (service Groq simulé pour la mécanique ; essai réel ci-dessus).

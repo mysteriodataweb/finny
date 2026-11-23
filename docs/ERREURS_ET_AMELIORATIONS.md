@@ -102,3 +102,14 @@
 - Ajouter **`GROQ_API_KEY` sur Render** (dashboard → finny-api → Environment) : sans elle, `/api/chat` répond 503 en production.
 - Plus tard : enregistrer les analyses dans la table `analyses` (faits / hypothèses / prévisions séparés).
 - Authentification (Phase 9) : la limite par IP n'est qu'une protection provisoire du quota.
+
+## Phase 5b — 2026-11-23
+
+| Problème | Explication | Solution |
+|---|---|---|
+| Build Next.js local : « Fatal process out of memory » | **C: à 90 Mo libres**, mémoire virtuelle à 632 Mo : le fichier d'échange ne peut pas grandir | Build effectué par Vercel ; `tsc` et `lint` passent en local |
+| « Finny » transcrit « Fini » | Voix de synthèse qui prononce « fi-ni » | Vocabulaire passé à Whisper ; texte toujours relu avant envoi |
+
+### ⚠️ Prioritaire
+Libérer de l'espace sur C: (au moins 10 Go) : Paramètres → Système → Stockage → Fichiers temporaires,
+puis « Nettoyage de disque » → « Nettoyer les fichiers système » (mises à jour Windows : 2,3 Go).
