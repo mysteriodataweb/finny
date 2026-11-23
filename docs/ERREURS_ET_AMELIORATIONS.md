@@ -46,3 +46,18 @@
   pour l'instant ; on pourra le mettre en base (Neon) en Phase 2c/3 si besoin.
 - 800 crédits/jour Twelve Data : il faudra regrouper les symboles (`/quote?symbol=AAPL,MSFT` compte
   1 crédit par symbole) et privilégier Finnhub pour les cotations simples (60/min).
+
+## Phase 2c — 2026-11-23
+
+| Problème | Explication | Solution |
+|---|---|---|
+| `DLL load failed … Une stratégie de contrôle d'application a bloqué ce fichier` (SQLAlchemy, psycopg) | **Smart App Control** de Windows 11 est activé et bloque les DLL récentes non signées | SQLAlchemy en mode 100 % Python (`DISABLE_SQLALCHEMY_CEXT_RUNTIME=1`, posé dans `app/__init__.py`, Windows seulement) ; pilote **pg8000** (100 % Python) au lieu de psycopg |
+| pg8000 ne comprend pas `?sslmode=require&channel_binding=require` | Paramètres propres à libpq | Retirés par `build_url()` ; TLS imposé et certificat vérifié via `ssl_context` (truststore) |
+| `pg_stat_ssl` indique `ssl = false` | L'URL passe par le **pooler** Neon : la vue décrit le lien pooler → base, pas notre connexion | Vérifié au niveau du socket : TLS 1.3 |
+| Tests : `ProgrammingError` au lieu d'`IntegrityError` | pg8000 range toutes les erreurs serveur dans la même classe | Les tests vérifient le code SQLSTATE `23514` (violation de contrainte CHECK) |
+| Session interrompue pendant une commande longue | — | Commandes découpées et bornées par `timeout` |
+
+### Améliorations proposées
+- Ajouter `DATABASE_URL` sur Render (dashboard → Environment) quand l'API utilisera la base (Phase 3).
+- Smart App Control : le désactiver est **irréversible** sans réinstaller Windows ; on garde donc les solutions 100 % Python.
+- Neon gratuit : 0,5 Go. Les barres `market_data` intraday grossissent vite → ne stocker que le journalier au départ.
