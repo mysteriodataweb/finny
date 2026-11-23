@@ -1,5 +1,7 @@
 # Finny
 
+> **Reprendre le développement :** lire d'abord [`docs/ETAT_DU_PROJET.md`](docs/ETAT_DU_PROJET.md) (état, prochaine étape, commandes).
+
 Assistant financier personnel alimenté par l'IA : surveillance des marchés, actualités,
 indicateurs macroéconomiques, analyses pédagogiques et portefeuille **virtuel**
 (aucune transaction réelle).
