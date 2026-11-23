@@ -106,3 +106,35 @@ cd D:\projects\finny\backend
 .venv\Scripts\python -m pytest -q                 # 19 tests
 .venv\Scripts\python scripts\check_providers.py   # vraies API
 ```
+
+## 2026-11-23 — Phase 2c : base de données Neon
+
+| Fichier | Rôle |
+|---|---|
+| `backend/app/db/models.py` | Les 13 entités du doc 9 (+ 3 tables de liaison : `watchlist_items`, `portfolio_positions`, `economic_observations`). |
+| `backend/app/db/session.py` | Connexion à Neon (SQLAlchemy + pg8000), TLS vérifié, session par requête. |
+| `backend/alembic/` + `alembic.ini` | Migrations. L'URL vient du `.env`, jamais écrite dans les fichiers. |
+| `backend/alembic/versions/2026_11_23_0111-…_schema_initial.py` | Création des 16 tables + insertion des 3 fournisseurs dans `data_sources`. |
+| `backend/tests/test_db.py` | 8 tests (dont 6 sur Neon, dans une transaction annulée : rien n'est conservé). |
+
+### Choix expliqués
+- **Provenance** (exigence du doc 9) : `market_data`, `financial_news` et `economic_observations`
+  ont toutes `source_id`, `external_id`, `published_at`, `retrieved_at`,
+  `reference_period_start/end` et `validation_status` (pending / validated / rejected / stale).
+- **Argent en `Numeric`** (décimal exact) et jamais en `float` : `0.1 + 0.2` ne doit pas donner `0.30000000000000004` sur un solde.
+- **Règles métier garanties par la base** (même si le code a un bug) :
+  solde ≥ 0 (pas de découvert), quantité ≥ 0 (pas de vente à découvert), ordre limit/stop ⇒ prix de déclenchement,
+  ordre exécuté ⇒ prix réel observé + horodatage (doc 12 : pas d'exécution arbitraire).
+- **Valeurs par défaut du cahier des charges** : capital 100 USD, tolérance au risque modérée, fuseau `Africa/Casablanca`, benchmark SPY.
+- **Enums en texte + contrainte CHECK** plutôt qu'en type ENUM PostgreSQL : plus simple à faire évoluer avec Alembic.
+- **ETF ↔ indice** : colonne `assets.tracks_index` (ex. SPY → « S&P 500 »), pour toujours afficher qu'il s'agit d'un ETF.
+
+### Commandes (PowerShell)
+```powershell
+cd D:\projects\finny\backend
+.venv\Scripts\alembic current                       # version du schéma sur Neon
+.venv\Scripts\alembic revision --autogenerate -m "…" # après modification de models.py
+.venv\Scripts\alembic upgrade head                  # appliquer
+.venv\Scripts\alembic check                         # vérifier qu'il n'y a pas d'écart
+.venv\Scripts\python -m pytest -q                   # 27 tests
+```
