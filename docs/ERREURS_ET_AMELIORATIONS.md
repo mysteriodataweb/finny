@@ -73,3 +73,18 @@
 ### Recommandation
 - **Régénérer la clé Finnhub** (finnhub.io → Dashboard → API key), puis mettre à jour `.env` et la variable
   `FINNHUB_API_KEY` sur Render : elle est apparue dans un journal local et dans la sortie de l'assistant.
+
+## Phase 4 — 2026-11-23
+
+| Problème | Explication | Solution |
+|---|---|---|
+| curl_cffi : `unable to get local issuer certificate` | curl_cffi a son propre magasin de certificats (Avast intercepte le HTTPS) | `certs.py` : fichier = certifi + autorités du magasin Windows, via `CURL_CA_BUNDLE` (vérification TLS conservée) |
+| …le correctif était ignoré | **L'installateur de PostgreSQL 18 a défini `CURL_CA_BUNDLE` pour toute la machine** (`C:\Program Files\PostgreSQL\18\ssl\certs\ca-bundle.crt`, sans Avast) | Remplacée pour le processus du serveur uniquement ; la configuration système n'est pas modifiée |
+| Markdown : `ModuleNotFoundError` | `markdownify` est dans l'extra `scrapling[rag]`, pas `[fetchers]` | Ajouté à `requirements.txt` |
+| Liste des domaines « collée » (`apple.commicrosoft.com…`) | MCP renvoie une liste en un bloc de texte par élément | `parse_tool_result` + test de régression |
+| Erreur de collecte pytest ponctuelle (`tests/test_db.py`) | Non reproduite sur 3 exécutions | À surveiller |
+| C: retombé à 194 Mo | **Windows Update** : 2,34 Go dans `C:\Windows\SoftwareDistribution\Download` (nos caches sont sur D:) | Laisser Windows terminer ses mises à jour puis « Nettoyage de disque → Nettoyage des mises à jour Windows » |
+
+### Améliorations proposées
+- Ajouter un domaine à `allowed_domains.txt` = décision humaine après lecture de ses conditions d'utilisation.
+- Phase 9 : installer le serveur sur Render (même service, second interpréteur) ou en service séparé (HTTP + jeton).

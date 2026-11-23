@@ -1,0 +1,6 @@
+# Domaines que le serveur MCP Scrapling de Finny peut consulter (sous-domaines inclus).
+# Un domaine par ligne. Uniquement des sites officiels d'entreprises / institutions publiques.
+# Ajouter un domaine = décision humaine : vérifier ses conditions d'utilisation avant.
+nvidia.com
+apple.com
+microsoft.com

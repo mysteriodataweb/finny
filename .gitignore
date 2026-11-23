@@ -39,3 +39,6 @@ Thumbs.db
 
 # --- Claude Code (réglages locaux) ---
 .claude/settings.local.json
+
+# Serveur MCP Scrapling : bundle de certificats généré
+scrapling-mcp/.certs/

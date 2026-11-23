@@ -38,6 +38,11 @@ class Settings(BaseSettings):
     fred_api_key: SecretStr | None = None
     database_url: SecretStr | None = None
 
+    # Serveur MCP Scrapling (processus séparé, dossier scrapling-mcp/). Interpréteur Python de SON venv ;
+    # si absent, détection automatique de scrapling-mcp/.venv. Non configuré = fonctionnalité désactivée.
+    scrapling_mcp_python: str | None = None
+    scrapling_mcp_dir: str = str(ROOT_DIR / "scrapling-mcp")
+
     @property
     def cors_origins(self) -> list[str]:
         return [o.strip() for o in self.frontend_origins.split(",") if o.strip()]
