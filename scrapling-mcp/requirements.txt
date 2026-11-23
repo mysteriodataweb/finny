@@ -1,0 +1,4 @@
+# Serveur MCP Scrapling de Finny (processus séparé du backend)
+scrapling[fetchers]==0.5.1   # version figée : on utilise Convertor._extract_content (fonction interne)
+markdownify>=1.2.0           # conversion Markdown (dépendance de Convertor, extra scrapling[rag])
+mcp>=1.2,<2                  # SDK MCP officiel (FastMCP). NB : le serveur MCP officiel de Scrapling exige mcp>=2.

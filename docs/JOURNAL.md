@@ -180,3 +180,32 @@ caché, pause du délai `Retry-After` en cas de quota atteint). Le cache serveur
 ne consomment pas plus de quota.
 
 Tests : 57 (dont 4 d'enregistrement sur Neon en transaction annulée). Vérifié avec les vraies API.
+
+## 2026-11-23 — Phase 4 : serveur MCP Scrapling
+
+### Vérification préalable (doc 5 : « vérifie les interfaces MCP réellement disponibles »)
+Doc officielle (scrapling.readthedocs.io, PyPI) : Scrapling 0.5.1 fournit `scrapling-mcp` avec 17 outils,
+**sans liste d'URL autorisées**, avec `browser_evaluate` (exécute du JavaScript arbitraire) et des outils
+nécessitant un navigateur. Il exige aussi `mcp>=2`.
+
+### Choix : notre propre serveur MCP, fin, au-dessus de la VRAIE bibliothèque Scrapling
+Le doc 5 exige des URL autorisées, des outils adaptés, l'anti-doublons et l'absence d'exécution de code par le LLM.
+→ `scrapling-mcp/` (processus séparé, SDK MCP officiel `FastMCP`), 3 outils en lecture seule, HTTP uniquement.
+Détails : `scrapling-mcp/README.md`.
+
+| Fichier | Rôle |
+|---|---|
+| `scrapling-mcp/finny_scrapling/policy.py` | Liste blanche, robots.txt, politesse, cache, doublons |
+| `scrapling-mcp/finny_scrapling/server.py` | Serveur MCP (stdio) et ses 3 outils |
+| `scrapling-mcp/finny_scrapling/certs.py` | Certificats Windows pour curl_cffi (Avast) |
+| `scrapling-mcp/allowed_domains.txt` | nvidia.com, apple.com, microsoft.com |
+| `backend/app/services/scrapling_client.py` | Client MCP : connexion durable, relance auto, outils en liste blanche, aucune clé API transmise |
+| `backend/app/api/routes/web.py` | `GET /api/web/allowed-domains`, `/api/web/page?url=`, `/api/web/search?url=&keywords=` |
+
+Vérifié de bout en bout : backend → MCP → serveur → page officielle NVIDIA (« NVIDIA Announces Financial Results
+for Third Quarter Fiscal 2027 ») avec source et date ; URL non autorisée → 422.
+Tests : 22 (serveur, dont échange MCP réel) + 64 (backend).
+
+### Production
+Le serveur n'est pas encore installé sur Render : les routes `/api/web/*` y répondent **503 « non configuré »**
+(dégradation propre). L'installer sur Render est une décision de la Phase 9 (coût mémoire/temps de build).
