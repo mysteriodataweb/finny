@@ -61,3 +61,15 @@
 - Ajouter `DATABASE_URL` sur Render (dashboard → Environment) quand l'API utilisera la base (Phase 3).
 - Smart App Control : le désactiver est **irréversible** sans réinstaller Windows ; on garde donc les solutions 100 % Python.
 - Neon gratuit : 0,5 Go. Les barres `market_data` intraday grossissent vite → ne stocker que le journalier au départ.
+
+## Phase 3 — 2026-11-23
+
+| Problème | Explication | Solution |
+|---|---|---|
+| **Clé Finnhub écrite dans un log local** | `httpx` journalise l'URL complète au niveau INFO ; les fournisseurs attendent la clé dans l'URL | Journaux `httpx`/`httpcore` limités à WARNING + filtre qui masque `token=`, `apikey=`, `api_key=` et les valeurs des secrets (`app/logging_utils.py`, testé même en forçant le niveau DEBUG). Log local supprimé. Ce code n'avait pas encore été déployé sur Render. |
+| Actualités vides pendant 5 min | Finnhub a renvoyé ponctuellement `[]`, mis en cache | Une réponse vide n'est plus mise en cache pour les actualités |
+| Heures intraday décalées (aurait été +5 h) | Twelve Data donne l'heure de la place sans fuseau | Conversion via `meta.exchange_timezone` (testé : 9h30 New York = 14h30 UTC) |
+
+### Recommandation
+- **Régénérer la clé Finnhub** (finnhub.io → Dashboard → API key), puis mettre à jour `.env` et la variable
+  `FINNHUB_API_KEY` sur Render : elle est apparue dans un journal local et dans la sortie de l'assistant.

@@ -45,6 +45,20 @@ class TwelveDataClient(BaseProviderClient):
         """Dernière cotation (cours de clôture, variation, volume, statut du marché)."""
         return await self._get("/quote", {"symbol": symbol.upper()}, ttl=60)
 
+    async def quotes(self, symbols: list[str]) -> ProviderResult:
+        """Plusieurs cotations en UNE requête (1 crédit par symbole).
+
+        Réponse vérifiée le 2026-11-23 : dictionnaire {symbole: cotation}, chaque cotation
+        pouvant être elle-même une erreur {"status": "error", ...}. Avec un seul symbole,
+        Twelve Data renvoie directement la cotation : on la remet sous la même forme.
+        """
+        cleaned = sorted({s.strip().upper() for s in symbols if s.strip()})
+        if not cleaned:
+            raise ValueError("Aucun symbole")
+        result = await self._get("/quote", {"symbol": ",".join(cleaned)}, ttl=60)
+        data = result.data if len(cleaned) > 1 else {cleaned[0]: result.data}
+        return ProviderResult(result.provider, result.endpoint, data, result.fetched_at, result.from_cache)
+
     async def time_series(self, symbol: str, interval: str = "1day", outputsize: int = 30) -> ProviderResult:
         """Série historique OHLCV, de la plus récente à la plus ancienne."""
         if interval not in VALID_INTERVALS:

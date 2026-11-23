@@ -1,16 +1,41 @@
-import { ArrowUpDown, CandlestickChart, Clock, Coins, PieChart, Star, TrendingUp } from "lucide-react";
-import { ModulePage, type Section } from "@/components/ModulePage";
+import { Coins, PieChart, Star } from "lucide-react";
+import { IndexCards } from "@/components/market/IndexCards";
+import { PriceChart } from "@/components/market/PriceChart";
+import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { getNavItem } from "@/lib/nav";
 
-const SECTIONS: Section[] = [
-  { title: "Indices boursiers", icon: TrendingUp, empty: "Aucun indice chargé", text: "S&P 500, Nasdaq, Dow Jones et autres indices disponibles selon le plan Twelve Data." },
-  { title: "Watchlist", icon: Star, empty: "Watchlist vide", text: "Ajoutez des actions (NVIDIA, Apple…) à suivre dès que la recherche sera active." },
-  { title: "Hausses et baisses", icon: ArrowUpDown, empty: "Aucune donnée", text: "Top des hausses et des baisses quand des données fiables sont disponibles.", tabs: ["Hausses", "Baisses"] },
-  { title: "Secteurs", icon: PieChart, empty: "Aucune donnée sectorielle", text: "Technologie, énergie, santé, finance, industrie…" },
-  { title: "Graphique", icon: CandlestickChart, empty: "Aucun graphique", text: "Graphiques intraday et historiques (lignes ou chandeliers), avec source et horodatage.", tabs: ["Ligne", "Chandeliers"], wide: true },
-  { title: "Devises et matières premières", icon: Coins, empty: "Aucune donnée", text: "Selon la disponibilité réelle chez les fournisseurs et le plan d'abonnement." },
-  { title: "Statut des marchés", icon: Clock, empty: "Statut inconnu", text: "Ouverture et fermeture des séances lorsque l'information est disponible." },
+// Actions populaires du doc 12 (exemples : NVIDIA, Apple…) — données réelles via Twelve Data.
+const CHART_SYMBOLS = [
+  { symbol: "SPY", label: "SPY" },
+  { symbol: "QQQ", label: "QQQ" },
+  { symbol: "AAPL", label: "Apple" },
+  { symbol: "NVDA", label: "NVIDIA" },
+  { symbol: "MSFT", label: "Microsoft" },
 ];
 
 export default function MarketsPage() {
-  return <ModulePage href="/markets" sections={SECTIONS} />;
+  return (
+    <>
+      <PageHeader item={{ ...getNavItem("/markets"), phase: "—" }} />
+      <div className="flex flex-col gap-6">
+        <IndexCards />
+        <Card title="Graphique (clôtures journalières)">
+          <PriceChart symbols={CHART_SYMBOLS} />
+        </Card>
+        <div className="grid gap-6 lg:grid-cols-3">
+          <Card title="Watchlist">
+            <EmptyState icon={Star} title="Watchlist vide" text="Ajout d'actifs à suivre avec la recherche." phase="7" compact />
+          </Card>
+          <Card title="Secteurs">
+            <EmptyState icon={PieChart} title="Pas encore de données sectorielles" text="Via des ETF sectoriels accessibles sur le plan gratuit." phase="7" compact />
+          </Card>
+          <Card title="Devises et matières premières">
+            <EmptyState icon={Coins} title="À vérifier" text="Disponibilité à confirmer sur les plans gratuits avant affichage." phase="7" compact />
+          </Card>
+        </div>
+      </div>
+    </>
+  );
 }

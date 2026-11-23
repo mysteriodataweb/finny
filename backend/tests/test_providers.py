@@ -181,3 +181,23 @@ async def test_fred_error_message():
     async with FredClient("k", transport=transport(lambda r: httpx.Response(400, json=body))) as fred:
         with pytest.raises(ProviderError):
             await fred.series_info("NOPE")
+
+
+@pytest.mark.anyio
+async def test_empty_news_not_cached():
+    """Finnhub renvoie parfois une liste vide ponctuellement : elle ne doit pas rester en cache."""
+    calls: list = []
+    async with FinnhubClient("k", transport=transport(lambda r: httpx.Response(200, json=[]), calls)) as fh:
+        await fh.market_news()
+        await fh.market_news()
+    assert len(calls) == 2
+
+
+def test_log_filter_masks_keys():
+    from app.logging_utils import RedactSecretsFilter
+
+    f = RedactSecretsFilter(["supersecretvalue"])
+    line = 'GET https://finnhub.io/api/v1/news?category=general&token=abc123 apikey=xyz "supersecretvalue"'
+    out = f.redact(line)
+    assert "abc123" not in out and "xyz" not in out and "supersecretvalue" not in out
+    assert "token=***" in out and "category=general" in out
