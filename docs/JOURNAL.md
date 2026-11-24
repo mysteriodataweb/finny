@@ -512,3 +512,30 @@ Vérifié dans le SDK officiel `twelvedata` : `/time_series` accepte aussi `star
 encore : les périodes sont exprimées en nombre de séances (`outputsize`, déjà vérifié en réel en Phase 2b).
 
 Tests : `tests/test_backtest.py` (10 tests, séries construites à la main).
+
+## 2026-11-24 — Phase 7 : recherche, watchlist, secteurs
+
+| Fichier | Rôle |
+|---|---|
+| `backend/app/services/market_data/finnhub.py` | `search(q)` → `/search?q=` (vérifié dans le SDK officiel `finnhub-python`) |
+| `backend/app/services/market_engine/engine.py` | `light_quotes` (cotations Finnhub), `sectors`, `search`, `normalize_finnhub_quote` |
+| `backend/app/services/watchlist.py` + `api/routes/watchlist.py` | Watchlist (tables existantes `watchlists` / `watchlist_items`, aucune migration), recherche, secteurs |
+| `frontend/src/components/markets/` | `SearchBox` (barre du haut), `WatchlistCard`, `SectorsCard`, `MoversCard` |
+
+### Choix liés aux quotas gratuits
+- **Twelve Data** (8 crédits/min) reste réservé aux indices, graphiques, simulateur et backtests.
+- **Finnhub** (60 requêtes/min) sert la recherche (cache 24 h), la watchlist (15 actifs max) et les secteurs.
+  Ses cotations n'indiquent pas si le marché est ouvert : elles sont toujours présentées comme **différées**.
+- **Secteurs** : les 11 ETF « Select Sector SPDR » (XLK Technologie, XLF Finance…), **toujours étiquetés ETF**,
+  comme SPY pour le S&P 500.
+- **Plus fortes variations** : calculées **parmi les actifs suivis** (watchlist + ETF sectoriels) et présentées comme
+  telles ; pas de classement de tout le marché (aucune source gratuite vérifiée).
+- **Recherche** : seules les places américaines sont proposées par défaut (symboles sans suffixe « .XX ») car les
+  cotations gratuites portent surtout sur les États-Unis (`us_only=false` pour tout voir).
+- **Devises et matières premières** : non affichées — disponibilité gratuite non vérifiable depuis l'environnement
+  (documentation bloquée) ; rien plutôt qu'une donnée incertaine.
+
+### À vérifier avec vos clés
+`scripts/check_providers.py` contrôle maintenant aussi : les champs de `/search` (`result[].symbol`, `description`,
+`type`, lus de mémoire dans la doc Finnhub, donc **à confirmer**) et la cotation d'un ETF sectoriel (XLK) par Finnhub
+sur le plan gratuit. Si XLK n'est pas coté, la carte Secteurs affichera « indispo. » (jamais une valeur inventée).

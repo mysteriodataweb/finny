@@ -25,9 +25,11 @@ export function EmptyState({
       </div>
       <p className="text-sm font-medium">{title}</p>
       <p className="mt-1 max-w-xs text-xs text-muted">{text}</p>
-      <div className="mt-3">
-        <PhaseBadge phase={phase} />
-      </div>
+      {phase !== "—" && (
+        <div className="mt-3">
+          <PhaseBadge phase={phase} />
+        </div>
+      )}
     </div>
   );
 }

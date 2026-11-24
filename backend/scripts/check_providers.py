@@ -92,9 +92,24 @@ async def main() -> int:
                 raise ProviderError("finnhub", f"champs absents de la réponse réelle : {', '.join(missing)}")
             return f"{len(rows)} publications de résultats dans les 7 jours (champs attendus présents)"
 
+        async def fh_search():
+            # Phase 7 : champs lus par le moteur (result[].symbol / description / type).
+            d = (await fh.search("apple")).data
+            rows = d.get("result", []) if isinstance(d, dict) else []
+            missing = sorted({"symbol", "description", "type"} - set(rows[0])) if rows else ["result"]
+            if missing:
+                raise ProviderError("finnhub", f"champs absents de /search : {', '.join(missing)}")
+            return f"{len(rows)} résultats pour « apple », ex. {rows[0]['symbol']} ({rows[0]['description']})"
+
+        async def fh_etf_quote():
+            # Phase 7 : les secteurs utilisent des ETF ; vérifie que Finnhub les cote sur le plan gratuit.
+            d = (await fh.quote("XLK")).data
+            return f"XLK (ETF Technologie) cours {d['c']} (variation {d['dp']} %)"
+
         print("\n== Finnhub")
         results += [await check("cotation", fh_quote()), await check("actualités", fh_news()),
-                    await check("calendrier résultats", fh_earnings())]
+                    await check("calendrier résultats", fh_earnings()), await check("recherche", fh_search()),
+                    await check("cotation d'un ETF sectoriel", fh_etf_quote())]
 
     async with FredClient(s.fred_api_key.get_secret_value()) as fred:
         print("\n== FRED")

@@ -130,3 +130,15 @@ class EarningsEvent(BaseModel):
     revenue_estimate: float | None = None
     revenue_actual: float | None = None
     provenance: Provenance
+
+
+# --------------------------------------------------------------------------- dashboard (Phase 7)
+class SearchResult(BaseModel):
+    symbol: str
+    description: str | None = None
+    type: str | None = None              # type annoncé par le fournisseur (ex. « Common Stock »), non deviné
+
+
+class SectorQuote(BaseModel):
+    sector: str
+    quote: Quote

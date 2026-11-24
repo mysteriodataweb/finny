@@ -11,6 +11,8 @@ from .schemas import (
     NewsItem,
     Provenance,
     Quote,
+    SearchResult,
+    SectorQuote,
 )
 
 __all__ = [
@@ -27,4 +29,6 @@ __all__ = [
     "NewsItem",
     "Provenance",
     "Quote",
+    "SearchResult",
+    "SectorQuote",
 ]

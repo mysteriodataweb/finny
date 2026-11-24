@@ -250,6 +250,12 @@ export type MarketAlert = {
 
 export type AlertCheck = { checked_at: string; triggered: MarketAlert[]; remarks: string[] };
 
+// ------------------------------------------------------------------ dashboard (Phase 7)
+export type SearchResult = { symbol: string; description: string | null; type: string | null };
+export type SectorQuote = { sector: string; quote: Quote };
+export type WatchlistEntry = { symbol: string; name: string | null; quote: Quote };
+export const WATCHLIST_EVENT = "finny:watchlist-changed";
+
 // ------------------------------------------------------------------ formatage (fr-FR)
 export function formatNumber(value: number | null | undefined, digits = 2): string {
   if (value === null || value === undefined) return "—";
