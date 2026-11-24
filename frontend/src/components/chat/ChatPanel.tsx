@@ -6,10 +6,11 @@ import remarkGfm from "remark-gfm";
 import { Bot, Loader2, Send, UserRound, Wrench } from "lucide-react";
 import type { ChatMessage, ChatResponse, OrderProposal, ToolUsed } from "@/lib/api";
 import { ApiError, SOURCE_LABELS, apiPost } from "@/lib/api";
+import { ListenButton } from "./ListenButton";
 import { ProposalCard } from "./ProposalCard";
 import { VoiceButton } from "./VoiceButton";
 
-type Entry = ChatMessage & { tools?: ToolUsed[]; proposals?: OrderProposal[]; error?: boolean };
+type Entry = ChatMessage & { tools?: ToolUsed[]; proposals?: OrderProposal[]; language?: string | null; error?: boolean };
 
 const TOOL_LABELS: Record<string, string> = {
   get_market_overview: "Indices (ETF)",
@@ -46,7 +47,7 @@ export function ChatPanel({ suggestions, placeholder }: { suggestions: string[];
     setBusy(true);
     try {
       const res = await apiPost<ChatResponse>("/api/chat", { message, history });
-      setEntries((prev) => [...prev, { role: "assistant", content: res.answer, tools: res.tools_used, proposals: res.proposals }]);
+      setEntries((prev) => [...prev, { role: "assistant", content: res.answer, tools: res.tools_used, proposals: res.proposals, language: res.language }]);
     } catch (e) {
       const err = e instanceof ApiError ? e : new ApiError(String(e), 0);
       const text =
@@ -101,6 +102,11 @@ export function ChatPanel({ suggestions, placeholder }: { suggestions: string[];
                 </div>
               ) : (
                 <p className="whitespace-pre-wrap">{e.content}</p>
+              )}
+              {e.role === "assistant" && !e.error && (
+                <div className="mt-2">
+                  <ListenButton text={e.content} language={e.language ?? null} />
+                </div>
               )}
               {e.proposals?.map((p, j) => <ProposalCard key={j} proposal={p} />)}
               {e.tools && e.tools.length > 0 && (

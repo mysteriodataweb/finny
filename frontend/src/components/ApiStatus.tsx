@@ -19,6 +19,9 @@ const LABELS: Record<string, string> = {
   finnhub: "Finnhub",
   fred: "FRED",
   database: "Base de données",
+  groq: "Groq (IA)",
+  gemini_tts: "Voix Gemini",
+  telegram: "Telegram",
 };
 
 /** État réel du backend (appel à GET /health). */

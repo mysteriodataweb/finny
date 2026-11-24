@@ -42,3 +42,7 @@ Thumbs.db
 
 # Serveur MCP Scrapling : bundle de certificats généré
 scrapling-mcp/.certs/
+
+# --- Échantillons audio générés localement ---
+*.wav
+*.mp3

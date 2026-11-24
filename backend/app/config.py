@@ -57,6 +57,27 @@ class Settings(BaseSettings):
     speech_per_minute: int = 6
     speech_per_day: int = 100
 
+    # Phase 8 — synthèse vocale Gemini. Modèle et voix À VÉRIFIER (scripts/check_tts.py) : pas de valeur par défaut.
+    gemini_api_key: SecretStr | None = None
+    gemini_tts_model: str | None = None
+    gemini_tts_voice: str | None = None
+    tts_per_minute: int = 4
+    tts_per_day: int = 50
+
+    # Phase 8 — Telegram. Seuls les chats listés peuvent utiliser le bot (protège les quotas et les données).
+    telegram_bot_token: SecretStr | None = None
+    telegram_webhook_secret: SecretStr | None = None
+    telegram_allowed_chat_ids: str = ""
+
+    @property
+    def telegram_allowed_ids(self) -> set[int]:
+        out = set()
+        for part in self.telegram_allowed_chat_ids.split(","):
+            part = part.strip()
+            if part.lstrip("-").isdigit():
+                out.add(int(part))
+        return out
+
     # Serveur MCP Scrapling (processus séparé, dossier scrapling-mcp/). Interpréteur Python de SON venv ;
     # si absent, détection automatique de scrapling-mcp/.venv. Non configuré = fonctionnalité désactivée.
     scrapling_mcp_python: str | None = None
@@ -96,6 +117,9 @@ class Settings(BaseSettings):
             "finnhub": self.finnhub_api_key is not None,
             "fred": self.fred_api_key is not None,
             "database": self.database_url is not None,
+            "groq": self.groq_api_key is not None,
+            "gemini_tts": bool(self.gemini_api_key and self.gemini_tts_model and self.gemini_tts_voice),
+            "telegram": self.telegram_bot_token is not None,
         }
 
 
