@@ -152,3 +152,17 @@ puis « Nettoyage de disque » → « Nettoyer les fichiers système » (mises �
 - Ordres en attente vérifiés **côté serveur** (tâche planifiée) plutôt qu'à l'ouverture de la page.
 - Date d'expiration des ordres limite (aujourd'hui : valables jusqu'à annulation).
 - Dividendes et fractionnements d'actions non gérés (positions et comparaison au S&P 500).
+
+## Phases 6b, 6c et 7 — 2026-11-24
+
+| Problème | Explication | Solution |
+|---|---|---|
+| Documentations Google, Telegram, Twelve Data et Finnhub inaccessibles | Le réseau de l'environnement cloud bloque ces domaines (`getaddrinfo ENOTFOUND`) | Lecture des **SDK officiels** sur PyPI (`google-genai`, `finnhub-python`, `twelvedata`, `python-telegram-bot`) ; ce qui n'a pas pu être vérifié est contrôlé par les scripts `check_*.py` avec vos clés |
+| Watchlist : erreur 500 pendant la vérification visuelle | Le PostgreSQL **local** de test s'était arrêté (redémarrage du conteneur) | Redémarré ; sans rapport avec le code |
+| Badge « Phase — » affiché sur une carte vide | `EmptyState` affichait toujours un badge | Badge masqué quand la phase vaut « — » |
+
+### Améliorations proposées
+- Autoriser les domaines de documentation (`ai.google.dev`, `core.telegram.org`, `twelvedata.com`, `finnhub.io`) dans
+  les réglages réseau de l'environnement cloud, pour vérifier directement la documentation.
+- Backtesting : utiliser `start_date` / `end_date` (vérifiés dans le SDK officiel Twelve Data) pour des dates libres.
+- Watchlist : cliquer un actif pour l'afficher dans le graphique.

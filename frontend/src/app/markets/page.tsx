@@ -1,6 +1,9 @@
-import { Coins, PieChart, Star } from "lucide-react";
+import { Coins } from "lucide-react";
 import { IndexCards } from "@/components/market/IndexCards";
 import { PriceChart } from "@/components/market/PriceChart";
+import { MoversCard } from "@/components/markets/MoversCard";
+import { SectorsCard } from "@/components/markets/SectorsCard";
+import { WatchlistCard } from "@/components/markets/WatchlistCard";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -26,14 +29,25 @@ export default function MarketsPage() {
         </Card>
         <div className="grid gap-6 lg:grid-cols-3">
           <Card title="Watchlist">
-            <EmptyState icon={Star} title="Watchlist vide" text="Ajout d'actifs à suivre avec la recherche." phase="7" compact />
+            <WatchlistCard />
           </Card>
-          <Card title="Secteurs">
-            <EmptyState icon={PieChart} title="Pas encore de données sectorielles" text="Via des ETF sectoriels accessibles sur le plan gratuit." phase="7" compact />
+          <Card title="Secteurs (variation du jour)">
+            <SectorsCard />
           </Card>
-          <Card title="Devises et matières premières">
-            <EmptyState icon={Coins} title="À vérifier" text="Disponibilité à confirmer sur les plans gratuits avant affichage." phase="7" compact />
-          </Card>
+          <div className="flex min-w-0 flex-col gap-6">
+            <Card title="Plus fortes variations">
+              <MoversCard />
+            </Card>
+            <Card title="Devises et matières premières">
+              <EmptyState
+                icon={Coins}
+                title="Non affiché"
+                text="Disponibilité sur les plans gratuits non vérifiée (documentation inaccessible depuis l'environnement de développement) : rien n'est affiché plutôt qu'une donnée incertaine."
+                phase="—"
+                compact
+              />
+            </Card>
+          </div>
         </div>
       </div>
     </>

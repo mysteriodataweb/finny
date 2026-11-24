@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from app.services.market_data import (
     FRED_SERIES,
     INDEX_PROXIES,
+    SECTOR_ETFS,
     FinnhubClient,
     FredClient,
     ProviderError,
@@ -36,6 +37,8 @@ from .schemas import (
     NewsItem,
     Provenance,
     Quote,
+    SearchResult,
+    SectorQuote,
 )
 
 logger = logging.getLogger("finny.engine")
@@ -189,6 +192,34 @@ def validate_bar(raw: dict, tz: tzinfo = timezone.utc) -> Bar | None:
     if v is not None and v < 0:
         return None
     return Bar(time=time_, open=o, high=h, low=l, close=c, volume=v)
+
+
+def normalize_finnhub_quote(symbol: str, raw: dict | None, result: ProviderResult, now: datetime) -> Quote:
+    """Cotation Finnhub (/quote : c cours, d variation, dp variation %, pc clôture veille, t horodatage).
+
+    L'état d'ouverture du marché n'est pas fourni : la donnée est au mieux « différée », jamais « temps réel ».
+    """
+    def unavailable(note: str) -> Quote:
+        return Quote(symbol=symbol, provenance=Provenance(source=result.provider, retrieved_at=result.fetched_at,
+                                                          from_cache=result.from_cache,
+                                                          freshness=Freshness.UNAVAILABLE, note=note))
+
+    if not isinstance(raw, dict):
+        return unavailable("Réponse absente.")
+    price = to_float(raw.get("c"))
+    market_time = from_unix(raw.get("t"))
+    if price is None or price <= 0 or market_time is None:
+        return unavailable("Prix ou horodatage absent dans la réponse Finnhub.")
+    if (now.date() - market_time.date()).days > STALE_AFTER_DAYS:
+        freshness, note = Freshness.STALE, f"Dernière cotation du {market_time.date().isoformat()} : périmée."
+    else:
+        freshness, note = Freshness.DELAYED, "Cours Finnhub : dernier cours connu, présenté comme différé."
+    return Quote(
+        symbol=symbol, price=price, previous_close=to_float(raw.get("pc")), change=to_float(raw.get("d")),
+        change_percent=to_float(raw.get("dp")), trading_day=market_time.date(),
+        tracks_index=INDEX_PROXIES.get(symbol, {}).get("index"),
+        provenance=Provenance(source=result.provider, retrieved_at=result.fetched_at, market_time=market_time,
+                              freshness=freshness, from_cache=result.from_cache, note=note))
 
 
 # --------------------------------------------------------------------------- moteur
@@ -422,3 +453,44 @@ class MarketDataEngine:
             ))
         events.sort(key=lambda e: (e.date, e.symbol))
         return events[:limit]
+
+    # ---------------------------------------------------------------- dashboard (Phase 7)
+    MAX_LIGHT_QUOTES = 15
+
+    async def light_quotes(self, symbols: list[str]) -> list[Quote]:
+        """Cotations Finnhub (60 req/min, aucun crédit Twelve Data) pour la watchlist et les secteurs.
+        Un symbole en erreur devient « indisponible » sans faire échouer les autres."""
+        fh = self._require(self.finnhub, "Finnhub")
+        wanted = list(dict.fromkeys(s.upper() for s in symbols if s))
+        if len(wanted) > self.MAX_LIGHT_QUOTES:
+            raise ValueError(f"Au plus {self.MAX_LIGHT_QUOTES} symboles.")
+        out: list[Quote] = []
+        for symbol in wanted:
+            try:
+                result = await fh.quote(symbol)
+                out.append(normalize_finnhub_quote(symbol, result.data, result, self._now()))
+            except ProviderError as exc:
+                out.append(Quote(symbol=symbol, provenance=Provenance(
+                    source="finnhub", retrieved_at=self._now(), freshness=Freshness.UNAVAILABLE, note=exc.message)))
+        return out
+
+    async def sectors(self) -> list[SectorQuote]:
+        quotes = await self.light_quotes(list(SECTOR_ETFS))
+        return [SectorQuote(sector=SECTOR_ETFS[q.symbol], quote=q) for q in quotes]
+
+    async def search(self, query: str, us_only: bool = True, limit: int = 10) -> list[SearchResult]:
+        """Recherche par nom ou symbole (Finnhub). `us_only` : écarte les symboles de places étrangères
+        (suffixe « .XX »), car les cotations du plan gratuit Twelve Data portent surtout sur les États-Unis."""
+        fh = self._require(self.finnhub, "Finnhub")
+        result = await fh.search(query)
+        raw = result.data.get("result", []) if isinstance(result.data, dict) else []
+        out: list[SearchResult] = []
+        for item in raw if isinstance(raw, list) else []:
+            if not isinstance(item, dict):
+                continue
+            symbol = str(item.get("symbol") or "").strip().upper()
+            if not symbol or len(symbol) > 15 or (us_only and ("." in symbol or ":" in symbol)):
+                continue
+            out.append(SearchResult(symbol=symbol, description=(item.get("description") or None),
+                                    type=(item.get("type") or None)))
+        return out[:limit]

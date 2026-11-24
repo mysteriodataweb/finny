@@ -3,6 +3,8 @@
 Documentation : https://finnhub.io/docs/api
 Plan gratuit vérifié le 2026-11-22 : 60 requêtes/minute (en-tête x-ratelimit-limit).
 Accessibles : /quote, /news, /company-news, /stock/profile2, /calendar/earnings.
+/search (recherche de symboles, paramètre q) : chemin et paramètre lus dans le SDK officiel finnhub-python 2.4.30
+(`symbol_lookup` -> `/search`, params {"q": query}) ; champs de réponse contrôlés par scripts/check_providers.py.
 NON accessible : /stock/candle (historique) → HTTP 403 ; l'historique vient de Twelve Data.
 """
 from __future__ import annotations
@@ -62,3 +64,10 @@ class FinnhubClient(BaseProviderClient):
         if start > end:
             raise ValueError("start doit précéder end")
         return await self._get("/calendar/earnings", {"from": start.isoformat(), "to": end.isoformat()}, ttl=3600)
+
+    async def search(self, query: str) -> ProviderResult:
+        """Recherche d'un symbole ou d'une entreprise par nom (Phase 7)."""
+        q = query.strip()
+        if not 1 <= len(q) <= 50:
+            raise ValueError("Recherche : 1 à 50 caractères.")
+        return await self._get("/search", {"q": q}, ttl=24 * 3600, cache_empty=False)

@@ -9,7 +9,7 @@ truststore.inject_into_ssl()
 from fastapi import FastAPI  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 
-from app.api.routes import alerts, backtest, chat, health, intelligence, market, portfolios, speech, web  # noqa: E402
+from app.api.routes import alerts, backtest, chat, health, intelligence, market, portfolios, speech, watchlist, web  # noqa: E402
 from app.config import Settings, get_settings  # noqa: E402
 from app.logging_utils import install_secret_redaction  # noqa: E402
 from app.services.market_data import FinnhubClient, FredClient, TwelveDataClient  # noqa: E402
@@ -91,6 +91,7 @@ app.include_router(intelligence.router)
 app.include_router(alerts.router)
 app.include_router(portfolios.router)
 app.include_router(backtest.router)
+app.include_router(watchlist.router)
 
 
 @app.get("/")
