@@ -4,11 +4,12 @@ import { useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Bot, Loader2, Send, UserRound, Wrench } from "lucide-react";
-import type { ChatMessage, ChatResponse, ToolUsed } from "@/lib/api";
+import type { ChatMessage, ChatResponse, OrderProposal, ToolUsed } from "@/lib/api";
 import { ApiError, SOURCE_LABELS, apiPost } from "@/lib/api";
+import { ProposalCard } from "./ProposalCard";
 import { VoiceButton } from "./VoiceButton";
 
-type Entry = ChatMessage & { tools?: ToolUsed[]; error?: boolean };
+type Entry = ChatMessage & { tools?: ToolUsed[]; proposals?: OrderProposal[]; error?: boolean };
 
 const TOOL_LABELS: Record<string, string> = {
   get_market_overview: "Indices (ETF)",
@@ -20,6 +21,10 @@ const TOOL_LABELS: Record<string, string> = {
   list_allowed_web_domains: "Domaines web",
   search_official_page: "Page officielle (recherche)",
   read_official_page: "Page officielle",
+  get_market_movements: "Mouvements détectés",
+  get_earnings_calendar: "Calendrier des résultats",
+  get_virtual_portfolio: "Portefeuille virtuel",
+  propose_virtual_order: "Proposition d'ordre",
 };
 
 /** Conversation avec l'agent Finny (Groq). Les données passent par les outils du backend, avec leurs sources. */
@@ -41,7 +46,7 @@ export function ChatPanel({ suggestions, placeholder }: { suggestions: string[];
     setBusy(true);
     try {
       const res = await apiPost<ChatResponse>("/api/chat", { message, history });
-      setEntries((prev) => [...prev, { role: "assistant", content: res.answer, tools: res.tools_used }]);
+      setEntries((prev) => [...prev, { role: "assistant", content: res.answer, tools: res.tools_used, proposals: res.proposals }]);
     } catch (e) {
       const err = e instanceof ApiError ? e : new ApiError(String(e), 0);
       const text =
@@ -97,6 +102,7 @@ export function ChatPanel({ suggestions, placeholder }: { suggestions: string[];
               ) : (
                 <p className="whitespace-pre-wrap">{e.content}</p>
               )}
+              {e.proposals?.map((p, j) => <ProposalCard key={j} proposal={p} />)}
               {e.tools && e.tools.length > 0 && (
                 <div className="mt-3 flex flex-wrap gap-1.5 border-t border-border pt-2">
                   {e.tools.map((t, j) => (

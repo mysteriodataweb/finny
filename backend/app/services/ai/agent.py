@@ -20,6 +20,7 @@ logger = logging.getLogger("finny.agent")
 MAX_TOOL_ROUNDS = 5
 MAX_HISTORY = 6            # derniers messages conservés (budget de tokens)
 MAX_HISTORY_CHARS = 1500   # par message d'historique
+MAX_PROPOSALS = 2          # propositions d'ordres virtuels par réponse
 
 
 class LLM(Protocol):
@@ -50,6 +51,7 @@ class AgentAnswer:
     language: str | None
     model: str
     tools_used: list[ToolTrace] = field(default_factory=list)
+    proposals: list[dict] = field(default_factory=list)  # ordres virtuels PROPOSÉS, à confirmer par l'utilisateur
     prompt_tokens: int = 0
     completion_tokens: int = 0
 
@@ -117,6 +119,11 @@ class FinnyAgent:
                 outcome = await execute_tool(self.ctx, call.name, call.arguments)
                 result.tools_used.append(ToolTrace(call.name, _safe_args(call.arguments), bool(outcome.get("ok")),
                                                    _source_of(outcome), outcome.get("error")))
+                if outcome.get("ok") and isinstance(outcome.get("proposal"), dict):
+                    if len(result.proposals) < MAX_PROPOSALS:
+                        result.proposals.append(outcome["proposal"])
+                    else:
+                        outcome = {"ok": False, "error": f"Au plus {MAX_PROPOSALS} propositions par réponse."}
                 messages.append({"role": "tool", "tool_call_id": call.id, "name": call.name,
                                  "content": serialize_result(outcome)})
         else:

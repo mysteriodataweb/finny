@@ -171,11 +171,22 @@ export type Transcript = { text: string; language: string | null; duration_s: nu
 // ------------------------------------------------------------------ agent IA
 export type ChatMessage = { role: "user" | "assistant"; content: string };
 export type ToolUsed = { name: string; ok: boolean; source: string | null; error: string | null };
+export type OrderProposal = {
+  symbol: string;
+  side: "buy" | "sell";
+  order_type: "market" | "limit" | "stop_loss" | "take_profit";
+  quantity: number | null;
+  amount: number | null;
+  trigger_price: number | null;
+  rationale: string;
+  portfolio_id: number | null;
+};
 export type ChatResponse = {
   answer: string;
   language: string | null;
   model: string;
   tools_used: ToolUsed[];
+  proposals: OrderProposal[];
   disclaimer: string;
 };
 
