@@ -19,6 +19,9 @@
   --border: #eae8e8;
   --positive: #15803d;
   --negative: #b91c1c;
+  /* Séries des graphiques (palette catégorielle validée : scripts/validate_palette.js, surface #fff) */
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
 }
 
 .dark {
@@ -34,6 +37,8 @@
   --border: #2c2c31;
   --positive: #4ade80;
   --negative: #f87171;
+  --series-1: #3987e5; /* mêmes teintes, ajustés pour la surface sombre #1b1b1e (validés) */
+  --series-2: #d95926;
 }
 
 @theme inline {
@@ -51,6 +56,8 @@
   --color-border: var(--border);
   --color-positive: var(--positive);
   --color-negative: var(--negative);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }

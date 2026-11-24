@@ -74,7 +74,9 @@ Ajustement par rapport à `8_Architecture_Technique.md` : dans l'arborescence in
 | C4 | Ordres | `3` : achats/ventes simples | `12` : ordres market/limit, stop loss, take profit, slippage |
 
 Ma recommandation : `12` et `13` sont les plus récents → ils priment, avec un mode sombre
-optionnel ajouté, et un portefeuille par défaut de 100 USD (C3). **Ces conflits concernent les
+optionnel ajouté, et un portefeuille par défaut de 100 USD (C3). **Décision du 2026-11-24 : C3 = plusieurs
+portefeuilles avec un portefeuille par défaut de 100 USD ; C4 = ordres complets du doc 12 (voir JOURNAL, Phase 6a).**
+**Ces conflits concernent les
 phases 6–7 ; ils ne bloquent pas la Phase 2.**
 
 ## 4. Points à vérifier avant de coder (pas d'hypothèse)

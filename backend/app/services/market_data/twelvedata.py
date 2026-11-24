@@ -45,19 +45,54 @@ class TwelveDataClient(BaseProviderClient):
         """Dernière cotation (cours de clôture, variation, volume, statut du marché)."""
         return await self._get("/quote", {"symbol": symbol.upper()}, ttl=60)
 
-    async def quotes(self, symbols: list[str]) -> ProviderResult:
-        """Plusieurs cotations en UNE requête (1 crédit par symbole).
+    @staticmethod
+    def _clean(symbols: list[str]) -> list[str]:
+        return sorted({s.strip().upper() for s in symbols if s and s.strip()})
 
-        Réponse vérifiée le 2026-11-23 : dictionnaire {symbole: cotation}, chaque cotation
-        pouvant être elle-même une erreur {"status": "error", ...}. Avec un seul symbole,
-        Twelve Data renvoie directement la cotation : on la remet sous la même forme.
+    def _quote_key(self, symbol: str) -> str:
+        return self._cache_key("/quote", {"symbol": symbol})
+
+    async def quotes_by_symbol(self, symbols: list[str]) -> dict[str, ProviderResult]:
+        """Cotations de plusieurs symboles ; seuls les symboles ABSENTS du cache sont demandés, en une requête
+        (1 crédit par symbole demandé). Chaque cotation garde sa propre provenance (heure, cache ou non).
+
+        Réponse vérifiée le 2026-11-23 : dictionnaire {symbole: cotation}, chaque cotation pouvant être
+        elle-même une erreur {"status": "error", ...}. Avec un seul symbole, Twelve Data renvoie directement
+        la cotation. Le cache est partagé avec `quote()` (même clé) : SPY demandé par l'Overview puis par le
+        portefeuille ne coûte qu'une fois par minute.
         """
-        cleaned = sorted({s.strip().upper() for s in symbols if s.strip()})
+        cleaned = self._clean(symbols)
         if not cleaned:
             raise ValueError("Aucun symbole")
-        result = await self._get("/quote", {"symbol": ",".join(cleaned)}, ttl=60, cost=len(cleaned))
-        data = result.data if len(cleaned) > 1 else {cleaned[0]: result.data}
-        return ProviderResult(result.provider, result.endpoint, data, result.fetched_at, result.from_cache)
+        out: dict[str, ProviderResult] = {}
+        missing: list[str] = []
+        for sym in cleaned:
+            cached = self._cache.get(self._quote_key(sym))
+            if cached is None:
+                missing.append(sym)
+            else:
+                out[sym] = ProviderResult(cached.provider, cached.endpoint, cached.data, cached.fetched_at, True)
+        if missing:
+            result = await self._get("/quote", {"symbol": ",".join(missing)}, ttl=60, cost=len(missing))
+            data = result.data if len(missing) > 1 else {missing[0]: result.data}
+            for sym in missing:
+                raw = data.get(sym) if isinstance(data, dict) else None
+                item = ProviderResult(result.provider, result.endpoint, raw, result.fetched_at, result.from_cache)
+                out[sym] = item
+                if isinstance(raw, dict) and raw.get("status") != "error":  # on ne garde pas une erreur en cache
+                    self._cache.set(self._quote_key(sym), item, 60)
+        return out
+
+    async def quotes(self, symbols: list[str]) -> ProviderResult:
+        """Compatibilité : même chose que `quotes_by_symbol`, regroupé en un seul résultat {symbole: cotation}."""
+        per = await self.quotes_by_symbol(symbols)
+        first = next(iter(per.values()))
+        return ProviderResult(first.provider, "/quote", {s: r.data for s, r in per.items()},
+                              min(r.fetched_at for r in per.values()), all(r.from_cache for r in per.values()))
+
+    def uncached_quote_symbols(self, symbols: list[str]) -> list[str]:
+        """Symboles dont la cotation coûterait un crédit maintenant."""
+        return [s for s in self._clean(symbols) if not self.is_cached("/quote", {"symbol": s})]
 
     async def time_series(self, symbol: str, interval: str = "1day", outputsize: int = 30) -> ProviderResult:
         """Série historique OHLCV, de la plus récente à la plus ancienne."""
@@ -71,10 +106,6 @@ class TwelveDataClient(BaseProviderClient):
     @staticmethod
     def _ts_params(symbol: str, interval: str, outputsize: int) -> dict[str, Any]:
         return {"symbol": symbol.upper(), "interval": interval, "outputsize": outputsize}
-
-    def quotes_cached(self, symbols: list[str]) -> bool:
-        cleaned = sorted({s.strip().upper() for s in symbols if s.strip()})
-        return self.is_cached("/quote", {"symbol": ",".join(cleaned)})
 
     def time_series_cached(self, symbol: str, interval: str = "1day", outputsize: int = 30) -> bool:
         return self.is_cached("/time_series", self._ts_params(symbol, interval, outputsize))

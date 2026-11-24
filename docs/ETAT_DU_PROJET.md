@@ -24,18 +24,24 @@ Render redéploie automatiquement à chaque push sur `main`. Le frontend est dé
 | 5a Agent IA Groq + outils + conversation | ✅ |
 | 5b Messages vocaux (Groq Whisper) | ✅ |
 | 5c Détection des mouvements de marché, alertes, calendrier des résultats | ✅ (tests simulés + PostgreSQL local ; **à vérifier avec les vraies clés**, voir JOURNAL) |
-| **6 Simulateur, portefeuille virtuel, backtesting** | ⏭️ **prochaine étape** |
+| 6a Simulateur, portefeuilles virtuels, comparaison au S&P 500 | ✅ (tests SQLite + PostgreSQL ; **à vérifier en séance avec les vraies clés**) |
+| **6b Simulation assistée par l'IA (avec confirmation)** | ⏭️ **prochaine étape** |
+| 6c Backtesting historique | à faire |
 | 7 Dashboard complet (watchlist, recherche, secteurs) | partiellement fait |
 | 8 Telegram + synthèse vocale Gemini | à faire |
 | 9 Rapport de 20 h (Maroc), authentification, déploiement final | à faire |
 
-## Étape suivante : Phase 6 (doc 12 §5 et §6)
-- Simulateur : ordres virtuels market / limit, stop loss, take profit ; frais, spread, slippage documentés.
-  Un ordre limit reste **en attente** tant qu'un cours observé ne remplit pas la condition (tables
-  `portfolio_transactions`, `portfolio_positions`, `portfolio_snapshots` déjà prévues).
-- Trancher avant de coder : conflits C3 (un ou plusieurs portefeuilles) et C4 (types d'ordres) de
-  `docs/01_audit_et_plan.md` §3.
-- Attention au quota Twelve Data : réutiliser `background_quotes_wait()` / la réserve de crédits (Phase 5c).
+## Étape suivante : Phase 6b puis 6c
+- **6b** : l'agent propose un ordre virtuel (outil sans effet), l'utilisateur le confirme dans l'interface ;
+  enregistrement avec `decided_by = ai` et la justification. Ajouter aussi un outil de lecture du portefeuille.
+- **6c** (doc 12 §6) : backtesting sur l'historique Twelve Data, comparaison à SPY, sans biais d'anticipation.
+
+## Phase 6a en bref (détails : JOURNAL)
+- Plusieurs portefeuilles (5 max), défaut 100 USD ; ordres market / limit / stop loss / take profit ; fractions.
+- Coûts : frais 0,1 %, spread 0,05 %, slippage 0,05 % (`SIM_*`). Exécution seulement marché ouvert, sur un cours
+  différé observé après la création de l'ordre. Règles pures dans `backend/app/services/simulator/rules.py`.
+- Valorisation `GET /api/portfolios/{id}` (exécute les ordres en attente), instantanés toutes les 30 min,
+  comparaison à SPY en base 100. Cache des cotations par symbole (SPY payé une seule fois).
 
 ## Phase 5c en bref (détails : JOURNAL)
 - `GET /api/intelligence/movements` : forte hausse/baisse (±3 %), mouvement inhabituel (score z ≥ 2,5),
@@ -45,8 +51,8 @@ Render redéploie automatiquement à chaque push sur `main`. Le frontend est dé
 - Limiteur Twelve Data en **crédits** + réserve de 4 crédits pour l'affichage (tâches de fond « reportées »).
 
 ## Actions manuelles en attente
-0. **Appliquer la migration Phase 5c sur Neon** : `cd backend` puis `.venv\Scripts\alembic upgrade head`
-   (crée `market_alerts`). Puis `.venv\Scripts\python scripts\check_providers.py` pour vérifier les champs
+0. **Appliquer les migrations Phases 5c et 6a sur Neon** : `cd backend` puis `.venv\Scripts\alembic upgrade head`
+   (crée `market_alerts`, complète `portfolio_transactions`). Puis `.venv\Scripts\python scripts\check_providers.py` pour vérifier les champs
    du calendrier des résultats avec la vraie clé Finnhub.
 1. **Render → finny-api → Environment** : ajouter `GROQ_API_KEY` (sinon `/api/chat` et `/api/speech/transcribe`
    répondent 503 en production), et éventuellement `DATABASE_URL` (enregistrement en base en production).
@@ -62,7 +68,8 @@ nouvel environnement, il faut le recréer avec les clés (Twelve Data, Finnhub, 
 # Backend (Python 3.13)
 cd backend
 uv venv --python 3.13 .venv && uv pip install --python .venv -r requirements-dev.txt
-.venv/bin/python -m pytest -q                     # 145 tests (ceux qui touchent Neon sont ignorés sans DATABASE_URL)
+.venv/bin/python -m pytest -q                     # 190 tests (ceux qui touchent Neon sont ignorés sans DATABASE_URL ;
+                                                  # FINNY_TEST_PG_URL=… pour rejouer les tests de base sur un PostgreSQL vide et migré)
 .venv/bin/uvicorn app.main:app --reload           # http://localhost:8000/docs
 .venv/bin/python scripts/check_providers.py       # vraies API (Twelve Data, Finnhub, FRED)
 .venv/bin/python scripts/check_agent.py           # vrai modèle Groq

@@ -3,6 +3,7 @@
 Les valeurs sont lues depuis les variables d'environnement, puis depuis le fichier
 `.env` (racine du projet ou dossier backend). Aucune clé n'est codée en dur.
 """
+from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
 
@@ -66,6 +67,11 @@ class Settings(BaseSettings):
     monitor_symbols: str = "SPY,QQQ,DIA,NVDA,AAPL"
     # Calendrier des résultats : sociétés suivies par défaut (filtre d'affichage, aucun coût).
     earnings_symbols: str = "AAPL,MSFT,NVDA,AMZN,GOOGL,META,TSLA,AVGO,JPM,NFLX"
+
+    # Phase 6 — hypothèses de coûts du simulateur (fractions : 0.001 = 0,1 %). Validées le 2026-11-24.
+    sim_fee_rate: Decimal = Decimal("0.001")
+    sim_spread_rate: Decimal = Decimal("0.0005")
+    sim_slippage_rate: Decimal = Decimal("0.0005")
 
     @staticmethod
     def _split(value: str) -> list[str]:
