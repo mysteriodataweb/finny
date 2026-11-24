@@ -611,8 +611,10 @@ une minute plus tard les symboles reportés.
 | `backend/app/api/routes/auth.py` | `POST /api/auth/login` (limité : 5/min, 30/jour par IP), `GET /api/auth/status` |
 | `frontend/src/components/auth/` | Écran de connexion, bouton de déconnexion ; jeton envoyé dans `Authorization: Bearer` |
 
-Règles : **en production, l'API est fermée tant que `FINNY_ACCESS_PASSWORD` n'est pas configuré** (503), jamais ouverte
-par erreur ; en développement local sans mot de passe, elle reste ouverte. Routes publiques : `/health`, connexion,
+Règles : la connexion est exigée dès que `FINNY_ACCESS_PASSWORD` est configuré. **Décision du 2026-11-24 (après la
+mise en production) : authentification facultative pour l'instant** — sans mot de passe, l'API reste ouverte, y compris
+en production (avertissement dans les journaux au démarrage). Version précédente : API fermée (503) en production sans
+mot de passe ; abandonnée pour ne pas bloquer le site en ligne avant la configuration. Routes publiques : `/health`, connexion,
 webhook Telegram (secret propre), déclenchement du rapport (secret propre). Pas de cookie (domaines différents
 Vercel/Render) ; déconnexion = oubli du jeton ; changer `FINNY_SECRET_KEY` invalide toutes les sessions.
 

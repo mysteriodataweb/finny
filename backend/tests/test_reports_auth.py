@@ -40,9 +40,12 @@ def test_token_roundtrip_expiry_and_tampering():
     assert not p.verify(None) and not p.verify("abc")
 
 
-def test_policy_is_secure_by_default():
-    assert AuthPolicy(None, None, production=True).required                 # prod sans mot de passe : exigée
-    assert not AuthPolicy(None, None, production=False).required            # dev local : ouverte
+def test_auth_is_optional_until_a_password_is_configured():
+    # Décision du 2026-11-24 : authentification facultative tant que FINNY_ACCESS_PASSWORD n'est pas configuré.
+    assert not AuthPolicy(None, None, production=True).required
+    assert AuthPolicy(None, None, production=True).open_in_production      # signalé au démarrage
+    assert not AuthPolicy(None, None, production=False).required
+    assert AuthPolicy("pw", KEY, production=False).required                 # mot de passe configuré : exigée partout
     with pytest.raises(AuthNotConfigured):
         AuthPolicy("pw", "court", production=True).issue()                  # clé trop courte
     assert AuthPolicy("pw", KEY, production=False).check_password("pw")
@@ -81,10 +84,10 @@ def test_private_routes_require_token(secured):
         assert c.get("/api/market/overview", headers={"Authorization": "Bearer faux.jeton.de.test"}).status_code == 401
 
 
-def test_production_without_password_is_closed_not_open(secured):
+def test_production_without_password_stays_open(secured):
     with secured(password=None) as c:
-        r = c.get("/api/market/overview")
-        assert r.status_code == 503 and "FINNY_ACCESS_PASSWORD" in r.json()["detail"]
+        assert c.get("/api/market/overview").status_code == 200
+        assert c.get("/api/auth/status").json() == {"auth_required": False, "configured": False, "authenticated": True}
 
 
 def test_login_is_rate_limited(secured):

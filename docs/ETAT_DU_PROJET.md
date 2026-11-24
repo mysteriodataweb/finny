@@ -4,7 +4,7 @@
 `docs/ERREURS_ET_AMELIORATIONS.md`. **Mise en ligne : `docs/DEPLOIEMENT.md`.** Règles de travail : `CLAUDE.md`.
 Spécifications : `prompt_claude/docs/` (13 documents).
 
-## En ligne (avant fusion de la branche de travail)
+## En ligne
 | Élément | Adresse |
 |---|---|
 | Frontend (Vercel) | https://finny-alpha.vercel.app |
@@ -25,7 +25,7 @@ Spécifications : `prompt_claude/docs/` (13 documents).
 | 6c Backtesting sans biais d'anticipation | ✅ |
 | 7 Recherche, watchlist, secteurs | ✅ |
 | 8 Telegram + synthèse vocale Gemini | ✅ (code et tests simulés ; **à essayer avec vos clés**) |
-| 9 Rapport de 20 h, authentification, guide de déploiement | ✅ (code ; **mise en ligne à faire** : `DEPLOIEMENT.md`) |
+| 9 Rapport de 20 h, authentification, guide de déploiement | ✅ (code sur `main` ; authentification **non activée** pour l'instant) |
 
 Tout ce qui a été développé depuis la Phase 5c l'a été **sans clés API** (environnement cloud) : fournisseurs, Groq,
 Gemini et Telegram ont été simulés dans les tests, la base testée sur un PostgreSQL 16 local. Les scripts `check_*.py`
@@ -38,8 +38,8 @@ servent à valider le comportement réel avec vos clés.
    recherche Finnhub et la cotation d'un ETF sectoriel.
 4. `.venv\Scripts\python scripts\check_tts.py` : choisir `GEMINI_TTS_MODEL` et `GEMINI_TTS_VOICE`.
 5. Créer le bot Telegram et tester en local (`telegram_polling.py`).
-6. Fusionner la branche dans `main`, puis suivre `docs/DEPLOIEMENT.md` (variables Render dont `APP_ENV=production`,
-   `FINNY_ACCESS_PASSWORD`, `FINNY_SECRET_KEY`, `REPORTS_CRON_SECRET` ; webhook Telegram ; GitHub Actions).
+6. Code déjà sur `main` (Render redéploie). Suivre `docs/DEPLOIEMENT.md` : migrations, redéploiement Vercel, puis
+   Telegram et GitHub Actions. Plus tard : activer l'authentification (§2 bis).
 
 ## Pistes d'amélioration (non commencées)
 - Compteur journalier des crédits Twelve Data (800/jour).
@@ -94,4 +94,5 @@ Sous Windows : remplacer `.venv/bin/` par `.venv\Scripts\`.
 - L'IA **propose** des ordres virtuels, l'utilisateur **confirme** dans l'application web (jamais depuis Telegram).
 - Quota Twelve Data compté en crédits ; tâches de fond avec réserve de 4 crédits pour l'affichage ; watchlist,
   secteurs et recherche via Finnhub.
-- Authentification : mot de passe unique + jeton signé ; API **fermée** en production sans mot de passe.
+- Authentification : mot de passe unique + jeton signé ; **facultative pour l'instant** (décision du 2026-11-24) :
+  sans `FINNY_ACCESS_PASSWORD`, l'API reste ouverte. À activer avant de partager l'adresse (`DEPLOIEMENT.md` §2 bis).

@@ -9,7 +9,9 @@ Jeton = « v1.<expiration unix>.<aléa>.<signature HMAC-SHA256> » (clé : FINNY
 Pas de cookie : frontend (Vercel) et API (Render) sont sur des domaines différents, et les navigateurs bloquent de
 plus en plus les cookies tiers.
 
-Sûr par défaut : en production (APP_ENV=production) sans mot de passe configuré, les routes protégées répondent 503.
+Activation (décision du 2026-11-24) : l'authentification est FACULTATIVE pour l'instant. Elle s'active dès que
+FINNY_ACCESS_PASSWORD (et FINNY_SECRET_KEY) sont configurés ; sans eux, l'API reste ouverte, y compris en production
+(un avertissement est journalisé au démarrage). À activer avant toute diffusion publique de l'adresse du site.
 """
 from __future__ import annotations
 
@@ -38,8 +40,12 @@ class AuthPolicy:
 
     @property
     def required(self) -> bool:
-        """En production, l'authentification est TOUJOURS exigée (même si elle n'est pas configurée)."""
-        return self.enabled or self.production
+        """Connexion exigée seulement si un mot de passe est configuré (authentification facultative pour l'instant)."""
+        return self.enabled
+
+    @property
+    def open_in_production(self) -> bool:
+        return self.production and not self.enabled
 
     def _key(self) -> bytes:
         if not self.secret_key or len(self.secret_key) < 32:

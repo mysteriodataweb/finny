@@ -184,3 +184,6 @@ puis « Nettoyage de disque » → « Nettoyer les fichiers système » (mises �
 - Compteur de crédits Twelve Data **journalier** (800/jour) côté backend.
 - Vérification des alertes et des ordres en attente côté serveur (même planificateur que le rapport).
 - Authentification multi-utilisateur si l'application devait être partagée (aujourd'hui : un seul utilisateur).
+- ⚠️ **Activer l'authentification** (`FINNY_ACCESS_PASSWORD`, `FINNY_SECRET_KEY`) avant de diffuser l'adresse du site :
+  tant qu'elle est désactivée, n'importe qui connaissant l'URL peut utiliser l'assistant (quota Groq), lire et modifier
+  le portefeuille virtuel, les alertes et la watchlist. Seules les limites par adresse IP protègent les quotas.
