@@ -213,7 +213,8 @@ class Asset(Timestamps, Base):
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     symbol: Mapped[str] = mapped_column(String(32))
     name: Mapped[str | None] = mapped_column(String(255))
-    asset_type: Mapped[AssetType] = mapped_column(str_enum(AssetType, "asset_type"))
+    # None = type non vérifié auprès d'un fournisseur (jamais deviné ; Phase 6).
+    asset_type: Mapped[AssetType | None] = mapped_column(str_enum(AssetType, "asset_type"))
     exchange: Mapped[str] = mapped_column(String(64), default="", server_default="")
     mic_code: Mapped[str | None] = mapped_column(String(16))
     currency: Mapped[str | None] = mapped_column(String(3))
@@ -402,6 +403,10 @@ class PortfolioTransaction(Base):
     price_source_id: Mapped[int | None] = mapped_column(ForeignKey("data_sources.id", ondelete="RESTRICT"))
     price_observed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     reason: Mapped[str | None] = mapped_column(Text)  # justification (notamment si décidée par l'IA)
+    # Phase 6 : cours réellement observé (avant spread/slippage) ; executed_price = prix effectif payé/reçu.
+    observed_price: Mapped[Decimal | None] = mapped_column(MONEY)
+    realized_pnl: Mapped[Decimal | None] = mapped_column(Numeric(20, 8))  # ventes : gain/perte réalisé, frais inclus
+    status_reason: Mapped[str | None] = mapped_column(Text)  # motif d'attente, de rejet ou d'annulation
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     executed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
@@ -414,6 +419,8 @@ class PortfolioTransaction(Base):
         CheckConstraint("quantity > 0", name="quantity_positive"),
         CheckConstraint("fees >= 0 AND spread_cost >= 0 AND slippage_cost >= 0", name="costs_non_negative"),
         CheckConstraint("order_type = 'market' OR trigger_price IS NOT NULL", name="trigger_price_required"),
+        # Stop loss / take profit protègent une position détenue : ce sont des ordres de vente.
+        CheckConstraint("order_type IN ('market', 'limit') OR side = 'sell'", name="protective_orders_sell_only"),
         CheckConstraint(
             "status <> 'executed' OR (executed_price IS NOT NULL AND executed_at IS NOT NULL "
             "AND price_observed_at IS NOT NULL)",

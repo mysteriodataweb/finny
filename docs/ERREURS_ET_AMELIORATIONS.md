@@ -133,3 +133,22 @@ puis « Nettoyage de disque » → « Nettoyer les fichiers système » (mises �
   (Phase 8). Render gratuit s'endort : prévoir un service de réveil gratuit ou un cron externe.
 - Relier une alerte aux **actualités** de l'entreprise au moment du déclenchement (contexte pour l'Analyste IA).
 - Les seuils de détection (3 %, z 2,5, ×1,8) pourraient devenir réglables dans Settings.
+
+## Phase 6a — 2026-11-24
+
+| Problème | Explication | Solution |
+|---|---|---|
+| `CHECK constraint failed: executed_has_price` pendant une exécution | Une requête (recherche de la source du prix) a déclenché l'**autoflush** de SQLAlchemy alors que l'ordre était déjà « exécuté » mais pas encore horodaté. La contrainte de la base a attrapé ce bug | Requêtes faites AVANT de modifier l'ordre, puis tous les champs remplis ensemble |
+| Symbole inconnu : 404 au lieu de 422 | Pour un seul symbole, Twelve Data renvoie une erreur globale | Convertie en erreur de saisie (422) au moment de l'ordre |
+| SPY payé deux fois (Overview + portefeuille) | Cache par requête groupée et non par symbole | Cache par symbole |
+| Graphique : lignes invisibles en local | Le serveur `next dev` servait un **CSS périmé** (cache Turbopack) alors que le build de production était correct | Supprimer `frontend/.next/dev` puis relancer `npm run dev` |
+| Tests PostgreSQL en échec après les captures | Les données de démonstration restaient dans la base de test locale | Base de test vidée ; ces tests supposent une base **vide et migrée** |
+| ESLint `set-state-in-effect` | React 19 déconseille un `setState` synchrone dans un effet | État dérivé au lieu d'être réinitialisé ; mises à jour après `await` |
+
+### Améliorations proposées
+- **Simulation assistée par l'IA** (doc 12) : l'agent propose un ordre (outil en lecture seule), l'utilisateur le
+  **confirme** explicitement dans l'interface ; l'ordre est enregistré avec `decided_by = ai` et la justification.
+  Prévu en Phase 6b.
+- Ordres en attente vérifiés **côté serveur** (tâche planifiée) plutôt qu'à l'ouverture de la page.
+- Date d'expiration des ordres limite (aujourd'hui : valables jusqu'à annulation).
+- Dividendes et fractionnements d'actions non gérés (positions et comparaison au S&P 500).

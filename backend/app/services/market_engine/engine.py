@@ -223,9 +223,9 @@ class MarketDataEngine:
             raise ValueError("Aucun symbole demandé.")
         if len(wanted) > MAX_QUOTE_SYMBOLS:
             raise ValueError(f"Au plus {MAX_QUOTE_SYMBOLS} symboles par requête (quota du plan gratuit).")
-        result = await td.quotes(wanted)
+        per_symbol = await td.quotes_by_symbol(wanted)
         now = self._now()
-        return [normalize_td_quote(s, result.data.get(s), result, now) for s in wanted]
+        return [normalize_td_quote(s, per_symbol[s].data, per_symbol[s], now) for s in wanted]
 
     async def overview(self) -> list[Quote]:
         """Grands indices via les ETF qui les répliquent (indices hors plan gratuit)."""
@@ -385,8 +385,8 @@ class MarketDataEngine:
     def background_quotes_wait(self, symbols: list[str]) -> float:
         """0 si une tâche de fond peut demander ces cotations sans entamer la réserve ; sinon délai conseillé (s)."""
         td = self._require(self.twelvedata, "Twelve Data")
-        cost = len({s.upper() for s in symbols})
-        if td.quotes_cached(symbols) or td.remaining_credits() - cost >= BACKGROUND_CREDIT_RESERVE:
+        cost = len(td.uncached_quote_symbols(symbols))
+        if cost == 0 or td.remaining_credits() - cost >= BACKGROUND_CREDIT_RESERVE:
             return 0.0
         return max(td.credits_retry_after(cost + BACKGROUND_CREDIT_RESERVE), 1.0)
 

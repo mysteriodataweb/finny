@@ -359,3 +359,84 @@ cd backend
 ```
 Puis, dans `/docs` : `GET /api/intelligence/movements`, `GET /api/intelligence/earnings`, créer une alerte avec
 `POST /api/alerts` et lancer `POST /api/alerts/check`.
+
+## 2026-11-24 — Phase 6a : simulateur d'investissement et portefeuilles virtuels
+
+### Décisions validées (conflits C3 et C4 de `docs/01_audit_et_plan.md`)
+| Sujet | Décision |
+|---|---|
+| C3 Portefeuilles | **Plusieurs** portefeuilles indépendants (5 max) ; un portefeuille par défaut de **100 USD** créé automatiquement |
+| C4 Ordres | **Complet (doc 12)** : au marché, limite, stop loss, take profit |
+| Taille des ordres | **Actions fractionnaires** (6 décimales) ; achat possible « en montant » (ex. 20 $) |
+| Coûts | Frais **0,1 %**, spread **0,05 %**, slippage **0,05 %** (réglables : `SIM_*` dans `.env`) |
+
+### Fichiers
+| Fichier | Rôle |
+|---|---|
+| `backend/app/services/simulator/rules.py` | **Règles d'exécution pures** (Decimal) : prix effectif, conditions de déclenchement, coûts, coût moyen, gain réalisé |
+| `backend/app/services/simulator/service.py` | Portefeuilles, validation et exécution des ordres, valorisation, instantanés, comparaison au S&P 500 |
+| `backend/app/api/routes/portfolios.py` | `GET/POST /api/portfolios`, `GET /api/portfolios/{id}` (valorisation), ordres, annulation, instantanés |
+| `backend/alembic/versions/2026_11_24_1400-6a3d1f0c7b21_simulateur.py` | Colonnes `observed_price`, `realized_pnl`, `status_reason` ; type d'actif facultatif ; contrainte « stop loss / take profit = ventes » |
+| `backend/app/services/market_data/twelvedata.py` | Cache des cotations **par symbole** (voir plus bas) |
+| `frontend/src/components/simulator/` | Formulaire d'ordre, listes d'ordres, sélecteur de portefeuille, valorisation |
+| `frontend/src/components/portfolio/` | Page portefeuille, graphique de performance, tuile de l'Overview |
+
+### Les règles d'exécution, expliquées simplement
+Le plan gratuit ne donne que le **dernier cours différé** P (pas l'offre et la demande réelles). On suppose donc :
+
+| Ordre | Quand il s'exécute | À quel prix |
+|---|---|---|
+| Au marché (achat) | tout de suite si le marché est **ouvert**, sinon au premier cours observé après l'ouverture | P × (1 + 0,025 % + 0,05 %) : demi-spread + slippage |
+| Au marché (vente) | idem | P × (1 − 0,025 % − 0,05 %) |
+| Limite (achat) | quand le prix acheteur supposé P × 1,00025 ≤ limite | ce prix acheteur (pas de slippage) |
+| Limite (vente) / take profit | quand le prix vendeur supposé P × 0,99975 ≥ limite | ce prix vendeur |
+| Stop loss | quand P ≤ seuil | comme un ordre au marché : **peut être sous le seuil** (comme en réalité lors d'une chute brutale) |
+
+Plus les frais : 0,1 % du montant. Exemple vérifié par un test : acheter 0,5 action à P = 100 $ coûte
+0,5 × 100,075 = 50,0375 $ + 0,05 $ de frais = **50,0875 $**.
+
+Règles de rigueur (doc 12 : « un ordre ne doit pas être exécuté arbitrairement ») :
+- **Jamais d'exécution** marché fermé, ni sur un cours périmé ou indisponible.
+- Un ordre en attente ne s'exécute qu'avec un cours **récupéré après sa création** (pas de prix antérieur à l'ordre).
+- On ne voit que les cours observés (toutes les 2 min quand la page est ouverte) : un passage bref sous une limite
+  entre deux observations n'est **pas** vu. C'est volontaire : on n'invente pas de prix intermédiaire.
+- Les ordres en attente sont vérifiés à chaque valorisation (`GET /api/portfolios/{id}`), dans l'ordre de création.
+- Contrôle des liquidités **à la saisie** (estimation) **et à l'exécution** (prix réel) ; pas de découvert, pas de
+  vente à découvert. Un ordre devenu impossible est **rejeté avec son motif** (ex. stop loss et take profit sur les
+  mêmes actions : le second est rejeté car la position a déjà été vendue).
+- Une demande invalide (prix limite manquant, symbole inconnu…) est refusée (422) **sans** être enregistrée.
+- Verrou de ligne sur le portefeuille (PostgreSQL) : deux requêtes simultanées n'exécutent pas deux fois un ordre.
+
+### Valorisation et comparaison au S&P 500
+- Valeur = liquidités + quantité × dernier cours. Si un cours manque ou est périmé : **pas de total** (jamais estimé).
+- Coût moyen **frais d'achat inclus** ; gain réalisé = produit de la vente (frais déduits) − coût moyen.
+- Un **instantané** est enregistré au plus toutes les 30 min (historique des performances, Neon gratuit : 0,5 Go).
+- Comparaison avec SPY depuis le **premier instantané qui a un cours de SPY** : même point de départ pour les deux
+  (sinon la comparaison serait trompeuse). Graphique en **base 100** : un seul axe. Dividendes non inclus.
+
+### Quota Twelve Data : cache par symbole
+Avant, `/quote?symbol=SPY,QQQ,DIA` et `/quote?symbol=AAPL,SPY` étaient deux entrées de cache distinctes : SPY était
+payé deux fois. Désormais chaque symbole a sa propre entrée (60 s) : une requête groupée ne demande que les symboles
+absents du cache. Un portefeuille est limité à **4 actifs** (positions + ordres en attente) pour qu'une valorisation
+tienne en une requête de 5 symboles (avec SPY).
+
+### Utilisateur
+Pas d'authentification avant la Phase 9 : un utilisateur local unique `local@finny.invalid` (domaine réservé,
+aucune vraie adresse) possède les portefeuilles.
+
+### Vérifications
+- 177 tests (dont 31 pour le simulateur, chaque test de base exécuté **sur SQLite et sur un vrai PostgreSQL 16**
+  avec `FINNY_TEST_PG_URL`), 13 ignorés (Neon).
+- Migration appliquée sur PostgreSQL 16, retour arrière testé, aucune différence modèles ↔ base.
+- Parcours complet via l'API (achat au marché, limite en attente, stop loss, rejet pour liquidités insuffisantes).
+- Captures d'écran (bureau, mobile 390 px en mode sombre) avec des cours de test ; la courbe de performance a été
+  vérifiée avec des instantanés de démonstration insérés dans la base de test locale (jamais sur Neon).
+- Palette du graphique validée par le script de la skill dataviz (clair et sombre : tous les contrôles passent).
+
+### À faire avec vos clés
+```powershell
+cd backend
+.venv\Scripts\alembic upgrade head      # applique 5c1a7e2b9d40 puis 6a3d1f0c7b21 sur Neon
+```
+Puis, **pendant la séance de Wall Street** (9 h 30 – 16 h à New York, soit 14 h 30 – 21 h au Maroc en ce moment), passer un petit
+ordre au marché dans Investment Simulator : hors séance, il reste en attente (comportement voulu).

@@ -3,6 +3,7 @@ import { Brain, FileText } from "lucide-react";
 import { ApiStatus } from "@/components/ApiStatus";
 import { ActiveAlertsCount, AlertsPanel } from "@/components/intelligence/AlertsPanel";
 import { MovementsList } from "@/components/intelligence/MovementsList";
+import { PortfolioValueTile } from "@/components/portfolio/PortfolioValueTile";
 import { EconomyGrid } from "@/components/market/EconomyGrid";
 import { IndexCards } from "@/components/market/IndexCards";
 import { NewsList } from "@/components/market/NewsList";
@@ -49,10 +50,7 @@ export default function Overview() {
       {/* Colonne latérale */}
       <div className="flex min-w-0 flex-col gap-6">
         <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-2xl bg-surface p-4">
-            <p className="text-3xl font-bold">100&nbsp;$</p>
-            <p className="mt-1 text-xs text-muted">Capital initial du portefeuille virtuel (Phase 6)</p>
-          </div>
+          <PortfolioValueTile />
           <div className="rounded-2xl bg-surface p-4">
             <p className="text-3xl font-bold">
               <ActiveAlertsCount />
