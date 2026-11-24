@@ -15,3 +15,7 @@ pg8000>=1.31,<2.0
 mcp>=1.2,<2
 # Phase 5 — agent IA (Groq : chat + Whisper)
 groq>=0.30,<1.0
+# Phase 8 — synthèse vocale (SDK officiel Google), bot Telegram, encodage MP3 des réponses vocales Telegram
+google-genai>=3.6,<4
+python-telegram-bot>=22.8,<23
+lameenc>=1.9,<2

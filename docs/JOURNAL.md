@@ -539,3 +539,44 @@ Tests : `tests/test_backtest.py` (10 tests, séries construites à la main).
 `scripts/check_providers.py` contrôle maintenant aussi : les champs de `/search` (`result[].symbol`, `description`,
 `type`, lus de mémoire dans la doc Finnhub, donc **à confirmer**) et la cotation d'un ETF sectoriel (XLK) par Finnhub
 sur le plan gratuit. Si XLK n'est pas coté, la carte Secteurs affichera « indispo. » (jamais une valeur inventée).
+
+## 2026-11-24 — Phase 8 : bot Telegram et synthèse vocale Gemini
+
+### Ce qui a été vérifié (sans accès aux sites de documentation)
+| Point | Source |
+|---|---|
+| Appel TTS : `client.aio.models.generate_content(..., config=GenerateContentConfig(response_modalities=["AUDIO"], speech_config=SpeechConfig(voice_config=VoiceConfig(prebuilt_voice_config=PrebuiltVoiceConfig(voice_name=…)))))` | SDK officiel `google-genai` 3.6.1 (README + tests) |
+| Modèles cités : `gemini-3.8-flash-tts` (README), `gemini-2.5-flash-preview-tts` (tests) ; voix `Charon`, `Kore`, `Puck`, `Leda`, `Aoede` | idem — **non retenus d'office** : `scripts/check_tts.py` liste les modèles réellement accessibles avec votre clé |
+| `sendVoice` accepte OGG/OPUS, **MP3** ou M4A ; en-tête `X-Telegram-Bot-Api-Secret-Token` ; secret 1–256 caractères `A-Z a-z 0-9 _ -` ; message ≤ 4096 caractères ; téléchargement ≤ 20 Mo | `python-telegram-bot` 22.8 (Bot API 10.0) |
+| Gratuité de la synthèse vocale Gemini | **Non vérifiable ici** (page des tarifs bloquée). Sans facturation activée sur le projet Google, aucun coût n'est possible : une limite dépassée renvoie une erreur 429 |
+
+### Fichiers
+| Fichier | Rôle |
+|---|---|
+| `backend/app/services/speech/tts.py` | `GeminiSpeaker` : nettoyage du Markdown, extrait ≤ 1 200 caractères, consigne de ton (« calme, posée, professionnelle »), format audio **lu dans le type MIME** (PCM → WAV pour le web, MP3 pour Telegram via `lameenc`) |
+| `backend/app/api/routes/speech.py` | `POST /api/speech/synthesize` → audio WAV (limite 4/min, 50/jour par IP) |
+| `backend/app/services/telegram/bot.py` | Toute la logique du bot : `/start`, `/help`, `/market`, `/portfolio`, `/report`, questions écrites, messages vocaux (Whisper → agent → réponse écrite + vocale) |
+| `backend/app/api/routes/telegram.py` | `POST /api/telegram/webhook` : vérifie le secret, répond 200 immédiatement, traite ensuite |
+| `backend/scripts/telegram_polling.py` | Mode **polling** pour le développement local (doc 7) |
+| `backend/scripts/telegram_set_webhook.py` | Enregistre le webhook de **production** |
+| `backend/scripts/check_tts.py` | Liste les modèles TTS accessibles et crée `tts_sample_fr.wav` |
+| `frontend/src/components/chat/ListenButton.tsx` | Bouton « Écouter » sous chaque réponse de l'assistant |
+
+### Sécurité et coûts
+- **Liste blanche** `TELEGRAM_ALLOWED_CHAT_IDS` : un inconnu n'obtient que son identifiant de chat (pour que vous
+  puissiez l'ajouter) ; ses messages ne déclenchent **aucun** appel à l'IA.
+- Limite de questions par chat (mêmes valeurs que le web) ; mise à jour en double ignorée (`update_id`).
+- Les ordres **proposés** par l'IA ne peuvent pas être confirmés depuis Telegram : la confirmation explicite se fait
+  dans l'application web.
+- Le démarrage de l'API ne contacte jamais Telegram (initialisation au premier message).
+- Réponses envoyées en texte brut : un Markdown mal formé ferait échouer l'envoi.
+
+### Mise en route (avec vos clés, sur votre PC)
+1. Créer le bot avec **@BotFather** (`/newbot`), copier le jeton dans `TELEGRAM_BOT_TOKEN`.
+2. `.venv\Scripts\python scripts\telegram_polling.py`, envoyer `/start` au bot : il répond votre identifiant de chat.
+3. Le mettre dans `TELEGRAM_ALLOWED_CHAT_IDS`, relancer le script, tester une question écrite puis vocale.
+4. Voix : `.venv\Scripts\python scripts\check_tts.py`, choisir un modèle listé et une voix masculine posée dans la doc
+   Google, les mettre dans `GEMINI_TTS_MODEL` / `GEMINI_TTS_VOICE`, relancer pour écouter `tts_sample_fr.wav`.
+5. Production : après le déploiement, `scripts\telegram_set_webhook.py https://<backend>.onrender.com`.
+
+Tests : `tests/test_telegram_voice.py` (Gemini et Telegram simulés, aucune requête réseau ; l'encodage MP3 est réel).

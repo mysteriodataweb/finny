@@ -11,7 +11,7 @@ def test_health_ok():
     assert r.status_code == 200
     body = r.json()
     assert body["status"] == "ok"
-    assert set(body["providers_configured"]) == {"twelvedata", "finnhub", "fred", "database"}
+    assert set(body["providers_configured"]) == {"twelvedata", "finnhub", "fred", "database", "groq", "gemini_tts", "telegram"}
 
 
 def test_health_never_leaks_secrets(monkeypatch):

@@ -47,6 +47,14 @@ SNAPSHOT_EVERY = timedelta(minutes=30)
 USABLE = {Freshness.DELAYED, Freshness.REAL_TIME}
 
 
+def costs_from_settings() -> Costs:
+    """Hypothèses de coûts lues dans la configuration (SIM_FEE_RATE, SIM_SPREAD_RATE, SIM_SLIPPAGE_RATE)."""
+    from app.config import get_settings
+
+    s = get_settings()
+    return Costs(fee_rate=s.sim_fee_rate, spread_rate=s.sim_spread_rate, slippage_rate=s.sim_slippage_rate)
+
+
 class SimulatorError(ValueError):
     """Demande invalide (réponse 422) : rien n'est enregistré."""
 

@@ -142,6 +142,32 @@ export async function apiDelete(path: string): Promise<void> {
   }
 }
 
+/** POST JSON renvoyant un fichier binaire (ex. audio WAV de la synthèse vocale). */
+export async function apiPostBlob(path: string, body: unknown): Promise<Blob> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError("API injoignable (le serveur gratuit peut mettre ~1 min à se réveiller)", 0);
+  }
+  if (!response.ok) {
+    let detail = `HTTP ${response.status}`;
+    try {
+      const data = await response.json();
+      if (typeof data?.detail === "string") detail = data.detail;
+    } catch {
+      /* corps non JSON */
+    }
+    const retry = Number(response.headers.get("Retry-After"));
+    throw new ApiError(detail, response.status, Number.isFinite(retry) && retry > 0 ? retry : undefined);
+  }
+  return response.blob();
+}
+
 /** Envoi d'un fichier (multipart/form-data). */
 export async function apiUpload<T>(path: string, field: string, file: Blob, filename: string): Promise<T> {
   const form = new FormData();

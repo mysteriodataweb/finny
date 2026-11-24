@@ -10,7 +10,6 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db, get_engine, provider_http_error
-from app.config import get_settings
 from app.db.models import DecidedBy, OrderSide, OrderStatus, OrderType, Portfolio, PortfolioTransaction
 from app.services.market_data import ProviderError
 from app.services.market_engine import EngineUnavailable, MarketDataEngine, Provenance
@@ -26,8 +25,7 @@ DISCLAIMER = "Simulation pédagogique : argent fictif, aucune transaction réell
 
 
 def costs() -> Costs:
-    s = get_settings()
-    return Costs(fee_rate=s.sim_fee_rate, spread_rate=s.sim_spread_rate, slippage_rate=s.sim_slippage_rate)
+    return svc.costs_from_settings()
 
 
 def f(x: Decimal | None) -> float | None:

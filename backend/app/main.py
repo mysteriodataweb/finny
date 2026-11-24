@@ -9,7 +9,7 @@ truststore.inject_into_ssl()
 from fastapi import FastAPI  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 
-from app.api.routes import alerts, backtest, chat, health, intelligence, market, portfolios, speech, watchlist, web  # noqa: E402
+from app.api.routes import alerts, backtest, chat, telegram, health, intelligence, market, portfolios, speech, watchlist, web  # noqa: E402
 from app.config import Settings, get_settings  # noqa: E402
 from app.logging_utils import install_secret_redaction  # noqa: E402
 from app.services.market_data import FinnhubClient, FredClient, TwelveDataClient  # noqa: E402
@@ -45,31 +45,72 @@ def build_llm(s: Settings) -> GroqLLM | None:
                    max_output_tokens=s.groq_max_output_tokens) if key else None
 
 
+def build_speaker(s: Settings):
+    """Synthèse vocale Gemini : active seulement si la clé, le modèle ET la voix sont configurés."""
+    key = s.gemini_api_key.get_secret_value().strip() if s.gemini_api_key else ""
+    if not (key and s.gemini_tts_model and s.gemini_tts_voice):
+        return None
+    from app.services.speech.tts import GeminiSpeaker
+
+    return GeminiSpeaker(key, s.gemini_tts_model, s.gemini_tts_voice)
+
+
+def build_telegram(s: Settings, state):
+    """Bot Telegram : actif si TELEGRAM_BOT_TOKEN est renseigné. Aucun appel réseau au démarrage."""
+    if s.telegram_bot_token is None or not s.telegram_bot_token.get_secret_value().strip():
+        return None
+    from telegram import Bot
+
+    from app.services.telegram.bot import FinnyTelegram, TelegramDeps
+
+    deps = TelegramDeps(engine=state.engine, agent=state.agent, transcriber=state.transcriber,
+                        speaker=state.speaker, db=state.tools_ctx.db,
+                        latest_report=getattr(state, "latest_report_text", None))
+    limiter = chat.IpRateLimiter(s.chat_per_minute, s.chat_per_day)
+    return FinnyTelegram(Bot(s.telegram_bot_token.get_secret_value().strip()), deps, s.telegram_allowed_ids, limiter)
+
+
 def build_transcriber(s: Settings) -> GroqTranscriber | None:
     key = s.groq_api_key.get_secret_value().strip() if s.groq_api_key else ""
     return GroqTranscriber(key, s.groq_stt_model) if key else None
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    app.state.engine = build_engine(settings)
-    app.state.scrapling = build_scrapling_client(settings)  # démarré au premier appel
-    llm = build_llm(settings)
+def build_state(state, s: Settings | None = None):
+    """Construit tous les composants (API, scripts Telegram et rapports) sur l'objet `state`."""
     from app.api.deps import session_scope
 
-    db = session_scope if settings.database_url is not None else None
-    app.state.tools_ctx = ToolContext(app.state.engine, app.state.scrapling, db=db)
-    app.state.agent = FinnyAgent(llm, app.state.tools_ctx) if llm else None
-    app.state.chat_limiter = chat.build_chat_limiter()
-    app.state.transcriber = build_transcriber(settings)
-    app.state.speech_limiter = chat.IpRateLimiter(settings.speech_per_minute, settings.speech_per_day)
+    s = s or settings  # lu à l'appel (et non à l'import) : réglages modifiables dans les tests et les scripts
+    state.engine = build_engine(s)
+    state.scrapling = build_scrapling_client(s)  # démarré au premier appel
+    state.llm = build_llm(s)
+    db = session_scope if s.database_url is not None else None
+    state.tools_ctx = ToolContext(state.engine, state.scrapling, db=db)
+    state.agent = FinnyAgent(state.llm, state.tools_ctx) if state.llm else None
+    state.chat_limiter = chat.build_chat_limiter()
+    state.transcriber = build_transcriber(s)
+    state.speech_limiter = chat.IpRateLimiter(s.speech_per_minute, s.speech_per_day)
+    state.speaker = build_speaker(s)
+    state.tts_limiter = chat.IpRateLimiter(s.tts_per_minute, s.tts_per_day)
+    state.telegram = build_telegram(s, state)
+    return state
+
+
+async def close_state(state) -> None:
+    if state.telegram:
+        await state.telegram.aclose()
+    if state.transcriber:
+        await state.transcriber.aclose()
+    if state.llm:
+        await state.llm.aclose()
+    await state.scrapling.aclose()
+    await state.engine.aclose()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    build_state(app.state)
     yield
-    if app.state.transcriber:
-        await app.state.transcriber.aclose()
-    if llm:
-        await llm.aclose()
-    await app.state.scrapling.aclose()
-    await app.state.engine.aclose()
+    await close_state(app.state)
 
 
 app = FastAPI(title=settings.app_name, version="0.2.0", lifespan=lifespan)
@@ -92,6 +133,7 @@ app.include_router(alerts.router)
 app.include_router(portfolios.router)
 app.include_router(backtest.router)
 app.include_router(watchlist.router)
+app.include_router(telegram.router)
 
 
 @app.get("/")
