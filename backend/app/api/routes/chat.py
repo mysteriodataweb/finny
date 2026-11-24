@@ -32,11 +32,24 @@ class ToolUsed(BaseModel):
     error: str | None = None
 
 
+class OrderProposal(BaseModel):
+    """Ordre virtuel PROPOSÉ par l'agent : rien n'est exécuté tant que l'utilisateur ne confirme pas."""
+    symbol: str
+    side: Literal["buy", "sell"]
+    order_type: Literal["market", "limit", "stop_loss", "take_profit"]
+    quantity: float | None = None
+    amount: float | None = None
+    trigger_price: float | None = None
+    rationale: str
+    portfolio_id: int | None = None
+
+
 class ChatResponse(BaseModel):
     answer: str
     language: str | None
     model: str
     tools_used: list[ToolUsed]
+    proposals: list[OrderProposal] = Field(default_factory=list)
     disclaimer: str = "Contenu éducatif, pas un conseil en investissement. Aucune transaction réelle."
 
 
@@ -86,6 +99,7 @@ async def chat(body: ChatRequest, request: Request):
     return ChatResponse(
         answer=result.answer, language=result.language, model=result.model,
         tools_used=[ToolUsed(name=t.name, ok=t.ok, source=t.source, error=t.error) for t in result.tools_used],
+        proposals=[OrderProposal(**p) for p in result.proposals],
     )
 
 

@@ -12,6 +12,7 @@ const SUGGESTIONS = [
   "Quels indicateurs économiques surveiller en ce moment et pourquoi ?",
   "Y a-t-il des mouvements inhabituels sur les marchés ? Quelles causes possibles ?",
   "What happened to Apple stock over the last 3 months?",
+  "Avec mon portefeuille virtuel, quel ordre prudent me proposerais-tu ? (simulation)",
 ];
 
 export default function IntelligencePage() {

@@ -55,7 +55,11 @@ async def lifespan(app: FastAPI):
     app.state.engine = build_engine(settings)
     app.state.scrapling = build_scrapling_client(settings)  # démarré au premier appel
     llm = build_llm(settings)
-    app.state.agent = FinnyAgent(llm, ToolContext(app.state.engine, app.state.scrapling)) if llm else None
+    from app.api.deps import session_scope
+
+    db = session_scope if settings.database_url is not None else None
+    app.state.tools_ctx = ToolContext(app.state.engine, app.state.scrapling, db=db)
+    app.state.agent = FinnyAgent(llm, app.state.tools_ctx) if llm else None
     app.state.chat_limiter = chat.build_chat_limiter()
     app.state.transcriber = build_transcriber(settings)
     app.state.speech_limiter = chat.IpRateLimiter(settings.speech_per_minute, settings.speech_per_day)

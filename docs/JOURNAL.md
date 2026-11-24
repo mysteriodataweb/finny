@@ -440,3 +440,30 @@ cd backend
 ```
 Puis, **pendant la séance de Wall Street** (9 h 30 – 16 h à New York, soit 14 h 30 – 21 h au Maroc en ce moment), passer un petit
 ordre au marché dans Investment Simulator : hors séance, il reste en attente (comportement voulu).
+
+## 2026-11-24 — Phase 6b : simulation assistée par l'IA (avec confirmation)
+
+Principe (doc 12 §5 : « AI-Assisted Simulation with explicit user confirmation ») : **l'IA propose, l'utilisateur
+décide**. Le LLM n'a AUCUN moyen de passer un ordre lui-même.
+
+| Fichier | Rôle |
+|---|---|
+| `backend/app/services/ai/tools.py` | `get_virtual_portfolio` (lecture seule, aucun crédit de cotation) et `propose_virtual_order` (aucun effet : valide la forme et renvoie une « proposition ») |
+| `backend/app/services/ai/agent.py` | Collecte les propositions (2 au plus par réponse) |
+| `backend/app/api/routes/chat.py` | `proposals` ajouté à la réponse de `/api/chat` |
+| `backend/app/services/ai/prompts.py` | Règle 10 : proposer seulement si l'utilisateur le demande, taille modeste, stop loss suggéré, ne jamais dire que l'ordre est passé ; « ne rien faire » est une réponse valable |
+| `frontend/src/components/chat/ProposalCard.tsx` | Carte « Proposition d'ordre VIRTUEL — à confirmer » avec **Confirmer** / **Ignorer** |
+
+Parcours : question → l'agent consulte le portefeuille et les données → `propose_virtual_order` → la carte s'affiche →
+clic **Confirmer** → `POST /api/portfolios/{id}/orders` avec `decided_by = "ai"` et la justification de l'IA.
+Le backend refait toutes les vérifications (liquidités, position, marché ouvert, cours observé) : une proposition
+irréaliste est refusée ou reste en attente comme n'importe quel ordre.
+
+Vérifié aussi : les propositions invalides (stop loss à l'achat, prix limite manquant, justification absente…) sont
+refusées par l'outil. Tests : `tests/test_proposals.py` (LLM simulé).
+
+### Vérification des documentations (réseau de l'environnement cloud)
+Les sites `ai.google.dev`, `core.telegram.org`, `twelvedata.com` et `finnhub.io` sont **bloqués** dans cet
+environnement. Plutôt que d'écrire des endpoints de mémoire, j'ai lu le code des **SDK officiels** publiés sur PyPI :
+`google-genai` 3.6.1 (Google), `finnhub-python` 2.4.30, `twelvedata` 1.4.0, et `python-telegram-bot` 22.8 (dont les
+docstrings reprennent la documentation de la Bot API). Les points vérifiés sont cités dans chaque phase.

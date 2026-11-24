@@ -39,6 +39,8 @@ class ToolArgumentError(ValueError):
 class ToolContext:
     engine: MarketDataEngine
     scrapling: ScraplingMCPClient | None
+    # Phase 6b : fabrique de sessions de base (portefeuille virtuel). None si DATABASE_URL est absente.
+    db: Callable[[], Any] | None = None
 
 
 @dataclass
@@ -183,6 +185,98 @@ async def get_earnings_calendar(ctx: ToolContext, args: dict) -> dict:
                      for e in events]}
 
 
+# --------------------------------------------------------------------------- portefeuille virtuel (Phase 6b)
+def _require_db(ctx: ToolContext):
+    if ctx.db is None:
+        raise ToolArgumentError("Portefeuille virtuel indisponible : base de données non configurée.")
+    return ctx.db
+
+
+async def get_virtual_portfolio(ctx: ToolContext, args: dict) -> dict:
+    """LECTURE SEULE : aucun ordre exécuté, aucun crédit de cotation consommé (valeurs au coût + dernier instantané)."""
+    from sqlalchemy import select
+
+    from app.db.models import OrderStatus, PortfolioSnapshot
+    from app.services.simulator import service as sim
+
+    with _require_db(ctx)() as session:
+        portfolios = sim.list_portfolios(session)
+        wanted = args.get("portfolio_id")
+        portfolio = next((p for p in portfolios if wanted is not None and str(p.id) == str(wanted)), portfolios[0])
+        snap = session.scalar(select(PortfolioSnapshot).where(PortfolioSnapshot.portfolio_id == portfolio.id)
+                              .order_by(PortfolioSnapshot.taken_at.desc()).limit(1))
+        data = {
+            "portfolios": [{"id": p.id, "name": p.name} for p in portfolios],
+            "portfolio_id": portfolio.id, "name": portfolio.name, "currency": portfolio.base_currency,
+            "initial_capital": float(portfolio.initial_capital), "cash": float(portfolio.cash_balance),
+            "positions": [{"symbol": pos.asset.symbol, "quantity": float(pos.quantity),
+                           "average_cost_incl_fees": float(pos.average_cost)} for pos in sim.positions(session, portfolio)],
+            "pending_orders": [{"symbol": o.asset.symbol, "side": o.side.value, "type": o.order_type.value,
+                                "quantity": float(o.quantity),
+                                "trigger_price": float(o.trigger_price) if o.trigger_price else None}
+                               for o in sim.orders(session, portfolio, OrderStatus.PENDING)],
+            "last_valuation": ({"total_value": float(snap.total_value), "taken_at": snap.taken_at.isoformat()}
+                               if snap else None),
+            "max_distinct_assets": sim.MAX_SYMBOLS_PER_PORTFOLIO,
+        }
+    return {"ok": True, "source": "finny-simulator", "data": data,
+            "note": "Valeurs au coût ; la valorisation au dernier cours se fait dans la page Virtual Portfolio."}
+
+
+ORDER_SIDES = {"buy", "sell"}
+ORDER_TYPES = {"market", "limit", "stop_loss", "take_profit"}
+
+
+def _positive(value: Any, name: str) -> float | None:
+    if value is None or value == "":
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError) as exc:
+        raise ToolArgumentError(f"« {name} » doit être un nombre.") from exc
+    if not number > 0:
+        raise ToolArgumentError(f"« {name} » doit être strictement positif.")
+    return number
+
+
+async def propose_virtual_order(ctx: ToolContext, args: dict) -> dict:
+    """AUCUN EFFET : prépare une proposition que l'utilisateur devra CONFIRMER dans l'interface.
+
+    Le backend refera toutes les vérifications (liquidités, position, marché ouvert…) au moment de la confirmation.
+    """
+    symbol = _symbol(args.get("symbol"))
+    side = str(args.get("side", "")).lower()
+    order_type = str(args.get("order_type", "market")).lower()
+    if side not in ORDER_SIDES:
+        raise ToolArgumentError("« side » : buy ou sell.")
+    if order_type not in ORDER_TYPES:
+        raise ToolArgumentError(f"« order_type » : {', '.join(sorted(ORDER_TYPES))}.")
+    if order_type in ("stop_loss", "take_profit") and side != "sell":
+        raise ToolArgumentError("Stop loss et take profit sont des ventes d'une position détenue.")
+    quantity = _positive(args.get("quantity"), "quantity")
+    amount = _positive(args.get("amount"), "amount")
+    if (quantity is None) == (amount is None):
+        raise ToolArgumentError("Indiquer soit « quantity », soit « amount » (montant en USD, achat uniquement).")
+    if amount is not None and side != "buy":
+        raise ToolArgumentError("Le montant n'est possible que pour un achat.")
+    trigger = _positive(args.get("trigger_price"), "trigger_price")
+    if order_type == "market" and trigger is not None:
+        trigger = None
+    if order_type != "market" and trigger is None:
+        raise ToolArgumentError("« trigger_price » obligatoire pour ce type d'ordre.")
+    rationale = str(args.get("rationale") or "").strip()[:500]
+    if len(rationale) < 10:
+        raise ToolArgumentError("« rationale » : justification obligatoire (risques compris).")
+    portfolio_id = args.get("portfolio_id")
+    proposal = {"symbol": symbol, "side": side, "order_type": order_type,
+                "quantity": round(quantity, 6) if quantity else None, "amount": round(amount, 2) if amount else None,
+                "trigger_price": trigger, "rationale": rationale,
+                "portfolio_id": int(portfolio_id) if str(portfolio_id or "").isdigit() else None}
+    return {"ok": True, "source": "finny-simulator", "proposal": proposal,
+            "note": "Proposition affichée à l'utilisateur pour CONFIRMATION. Aucun ordre n'a été passé : ne dis jamais "
+                    "que l'ordre est exécuté."}
+
+
 def _news(items) -> list[dict]:
     return [{"headline": n.headline[:200], "publisher": n.publisher,
              "published_at": n.published_at.isoformat()[:16] + "Z" if n.published_at else None,
@@ -288,6 +382,24 @@ TOOLS: list[Tool] = [
                                                        "description": "facultatif, 1 à 10 symboles"},
                                            "days": {"type": "integer", "description": "1 à 30 (défaut 14)"}}},
          get_earnings_calendar),
+    Tool("get_virtual_portfolio",
+         "Portefeuille VIRTUEL de l'utilisateur (lecture seule) : liquidités, positions au coût, ordres en attente.",
+         {"type": "object", "properties": {"portfolio_id": {"type": "integer", "description": "facultatif"}}},
+         get_virtual_portfolio),
+    Tool("propose_virtual_order",
+         "PROPOSE un ordre VIRTUEL que l'utilisateur devra confirmer (aucun effet immédiat). À n'utiliser que si "
+         "l'utilisateur demande une proposition d'ordre ou de simulation.",
+         {"type": "object", "properties": {
+             "symbol": _SYMBOL_PROP,
+             "side": {"type": "string", "enum": ["buy", "sell"]},
+             "order_type": {"type": "string", "enum": ["market", "limit", "stop_loss", "take_profit"]},
+             "quantity": {"type": "number", "description": "quantité (fractions possibles) ; ou amount"},
+             "amount": {"type": "number", "description": "montant en USD (achat uniquement) ; ou quantity"},
+             "trigger_price": {"type": "number", "description": "prix limite / seuil (sauf market)"},
+             "rationale": {"type": "string", "description": "justification factuelle, risques d'abord"},
+             "portfolio_id": {"type": "integer", "description": "facultatif"}},
+          "required": ["symbol", "side", "order_type", "rationale"]},
+         propose_virtual_order),
     Tool("list_allowed_web_domains", "Domaines de sites officiels que Finny peut lire.",
          {"type": "object", "properties": {}}, list_allowed_web_domains),
     Tool("search_official_page",

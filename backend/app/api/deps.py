@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 
 from fastapi import HTTPException, Request
 from sqlalchemy.orm import Session
@@ -57,6 +58,22 @@ def get_db() -> Iterator[Session]:
     """
     if get_settings().database_url is None:
         raise HTTPException(503, detail="Base de données non configurée (DATABASE_URL) : alertes indisponibles.")
+    from app.db.session import _session_factory
+
+    session = _session_factory()()
+    try:
+        yield session
+        session.commit()
+    except Exception:
+        session.rollback()
+        raise
+    finally:
+        session.close()
+
+
+@contextmanager
+def session_scope() -> Iterator[Session]:
+    """Session hors requête HTTP (outils de l'agent, Telegram, rapports) : validée à la fin, annulée en cas d'erreur."""
     from app.db.session import _session_factory
 
     session = _session_factory()()
