@@ -166,3 +166,21 @@ puis « Nettoyage de disque » → « Nettoyer les fichiers système » (mises �
   les réglages réseau de l'environnement cloud, pour vérifier directement la documentation.
 - Backtesting : utiliser `start_date` / `end_date` (vérifiés dans le SDK officiel Twelve Data) pour des dates libres.
 - Watchlist : cliquer un actif pour l'afficher dans le graphique.
+
+## Phases 8 et 9 — 2026-11-24
+
+| Problème | Explication | Solution |
+|---|---|---|
+| Réglages figés au démarrage | `build_state(state, s=settings)` lisait la configuration à l'import | Lecture à l'appel (découvert par un test du webhook) |
+| Nouveaux secrets non masqués dans les journaux | Liste fixe de secrets ; le jeton Telegram est dans le chemin des URL | Masquage automatique de tous les `SecretStr` + motif `/bot<id>:<jeton>/` (testé) |
+| `authFetch` s'appelait lui-même | Remplacement automatique trop large dans `api.ts` | Corrigé avant tout test ; relu ligne par ligne |
+| Écran de connexion absent pendant la vérification visuelle | Serveur `next dev` sur un cache périmé (même cause qu'en Phase 6a) | `.next/dev` et `.next/cache` supprimés, serveur relancé |
+| Next.js 16 : « segment dropped from rendering » | Le garde d'authentification ne rendait rien pendant la vérification | La page reste rendue mais masquée, et elle est remontée après connexion |
+| Double point dans les messages d'erreur du rapport | Le message du fournisseur finit déjà par un point | Point final retiré avant insertion |
+
+### Améliorations proposées
+- Confirmer avec vos clés : modèle et voix Gemini (`scripts/check_tts.py`), champs de `/search` et cotation des ETF
+  sectoriels Finnhub (`scripts/check_providers.py`).
+- Compteur de crédits Twelve Data **journalier** (800/jour) côté backend.
+- Vérification des alertes et des ordres en attente côté serveur (même planificateur que le rapport).
+- Authentification multi-utilisateur si l'application devait être partagée (aujourd'hui : un seul utilisateur).

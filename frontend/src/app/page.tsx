@@ -1,15 +1,15 @@
 import Link from "next/link";
-import { Brain, FileText } from "lucide-react";
+import { Brain } from "lucide-react";
 import { ApiStatus } from "@/components/ApiStatus";
 import { ActiveAlertsCount, AlertsPanel } from "@/components/intelligence/AlertsPanel";
 import { MovementsList } from "@/components/intelligence/MovementsList";
 import { PortfolioValueTile } from "@/components/portfolio/PortfolioValueTile";
+import { LatestReportCard } from "@/components/reports/LatestReportCard";
 import { EconomyGrid } from "@/components/market/EconomyGrid";
 import { IndexCards } from "@/components/market/IndexCards";
 import { NewsList } from "@/components/market/NewsList";
 import { PriceChart } from "@/components/market/PriceChart";
 import { Card } from "@/components/ui/Card";
-import { EmptyState } from "@/components/ui/EmptyState";
 
 export default function Overview() {
   return (
@@ -93,7 +93,7 @@ export default function Overview() {
             <AlertsPanel compact />
           </Card>
           <Card title="Rapport du jour">
-            <EmptyState icon={FileText} title="Pas encore de rapport" text="Rapport quotidien à 20 h (Maroc)." phase="9" compact />
+            <LatestReportCard />
           </Card>
         </div>
 

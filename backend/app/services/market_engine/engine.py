@@ -382,8 +382,8 @@ class MarketDataEngine:
             note=" ".join(notes) or None, provenance=history.provenance,
         )
 
-    async def scan_movements(self, symbols: list[str],
-                             thresholds: Thresholds = DEFAULT_THRESHOLDS) -> list[MovementReport]:
+    async def scan_movements(self, symbols: list[str], thresholds: Thresholds = DEFAULT_THRESHOLDS,
+                             reserve: int = BACKGROUND_CREDIT_RESERVE) -> list[MovementReport]:
         """Analyse une courte liste de symboles (1 crédit Twelve Data par symbole hors cache).
 
         Séquentiel volontairement : si le quota est atteint, les symboles suivants sont marqués
@@ -400,8 +400,8 @@ class MarketDataEngine:
         reports: list[MovementReport] = []
         for symbol in wanted:
             if (not td.time_series_cached(symbol, "1day", MOVEMENT_BARS)
-                    and td.remaining_credits() <= BACKGROUND_CREDIT_RESERVE):
-                wait = max(td.credits_retry_after(BACKGROUND_CREDIT_RESERVE + 1), 1)
+                    and td.remaining_credits() <= reserve):
+                wait = max(td.credits_retry_after(reserve + 1), 1)
                 note = (f"Analyse reportée pour préserver le quota Twelve Data (crédits réservés à l'affichage) : "
                         f"réessayer dans {wait:.0f} s.")
                 reports.append(MovementReport(

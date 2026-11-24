@@ -6,10 +6,11 @@ import truststore
 # Utilise le magasin de certificats du système (Windows avec Avast : sinon erreurs SSL).
 truststore.inject_into_ssl()
 
-from fastapi import FastAPI  # noqa: E402
+from fastapi import Depends, FastAPI  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 
-from app.api.routes import alerts, backtest, chat, telegram, health, intelligence, market, portfolios, speech, watchlist, web  # noqa: E402
+from app.api.routes import alerts, auth, backtest, chat, reports, telegram, health, intelligence, market, portfolios, speech, watchlist, web  # noqa: E402
+from app.api.deps import require_auth  # noqa: E402
 from app.config import Settings, get_settings  # noqa: E402
 from app.logging_utils import install_secret_redaction  # noqa: E402
 from app.services.market_data import FinnhubClient, FredClient, TwelveDataClient  # noqa: E402
@@ -75,6 +76,20 @@ def build_transcriber(s: Settings) -> GroqTranscriber | None:
     return GroqTranscriber(key, s.groq_stt_model) if key else None
 
 
+def _latest_report_text(db):
+    async def latest_report_text() -> str | None:
+        from app.services.reporting.daily import latest
+        from app.services.telegram.bot import to_plain_text
+
+        with db() as session:
+            report = latest(session)
+            if report is None:
+                return None
+            text = to_plain_text(report.content)
+        return text if len(text) < 3800 else text[:3800] + "\n…\nRapport complet : page Reports du dashboard."
+    return latest_report_text
+
+
 def build_state(state, s: Settings | None = None):
     """Construit tous les composants (API, scripts Telegram et rapports) sur l'objet `state`."""
     from app.api.deps import session_scope
@@ -91,7 +106,10 @@ def build_state(state, s: Settings | None = None):
     state.speech_limiter = chat.IpRateLimiter(s.speech_per_minute, s.speech_per_day)
     state.speaker = build_speaker(s)
     state.tts_limiter = chat.IpRateLimiter(s.tts_per_minute, s.tts_per_day)
+    state.latest_report_text = _latest_report_text(db) if db is not None else None
+    state.report_running = False
     state.telegram = build_telegram(s, state)
+    state.login_limiter = chat.IpRateLimiter(s.login_per_minute, s.login_per_day)
     return state
 
 
@@ -123,17 +141,17 @@ app.add_middleware(
     expose_headers=["Retry-After"],
 )
 
+# Routes publiques : santé, connexion, webhook Telegram (secret propre), déclenchement des rapports (secret propre).
 app.include_router(health.router)
-app.include_router(market.router)
-app.include_router(web.router)
-app.include_router(chat.router)
-app.include_router(speech.router)
-app.include_router(intelligence.router)
-app.include_router(alerts.router)
-app.include_router(portfolios.router)
-app.include_router(backtest.router)
-app.include_router(watchlist.router)
+app.include_router(auth.router)
 app.include_router(telegram.router)
+app.include_router(reports.public)
+
+# Routes privées (doc 10 : « Protéger les routes sensibles »).
+PRIVATE = [Depends(require_auth)]
+for private_router in (market.router, web.router, chat.router, speech.router, intelligence.router, alerts.router,
+                       portfolios.router, backtest.router, watchlist.router, reports.router):
+    app.include_router(private_router, dependencies=PRIVATE)
 
 
 @app.get("/")

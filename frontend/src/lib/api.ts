@@ -2,6 +2,42 @@
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
+// ------------------------------------------------------------------ authentification (Phase 9)
+const TOKEN_KEY = "finny.token";
+export const AUTH_EVENT = "finny:auth-required";
+export const AUTH_CHANGED = "finny:auth-changed";
+
+export function getToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setToken(token: string | null): void {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    /* stockage indisponible : il faudra se reconnecter à chaque visite */
+  }
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(AUTH_CHANGED));
+}
+
+/** fetch vers l'API avec le jeton de connexion ; un 401 efface le jeton et réaffiche l'écran de connexion. */
+export async function authFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers);
+  const token = getToken();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  const response = await fetch(`${API_URL}${path}`, { ...init, headers });
+  if (response.status === 401 && typeof window !== "undefined") {
+    setToken(null);
+    window.dispatchEvent(new Event(AUTH_EVENT));
+  }
+  return response;
+}
+
 export type Freshness = "real_time" | "delayed" | "historical" | "stale" | "unavailable";
 
 export type Provenance = {
@@ -77,7 +113,7 @@ export class ApiError extends Error {
 export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${API_URL}${path}`, { signal, cache: "no-store" });
+    response = await authFetch(path, { signal, cache: "no-store" });
   } catch (e) {
     if (e instanceof DOMException && e.name === "AbortError") throw e;
     throw new ApiError("API injoignable (le serveur gratuit peut mettre ~1 min à se réveiller)", 0);
@@ -99,7 +135,7 @@ export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> 
 export async function apiPost<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${API_URL}${path}`, {
+    response = await authFetch(path, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
@@ -126,7 +162,7 @@ export async function apiPost<T>(path: string, body: unknown, signal?: AbortSign
 export async function apiDelete(path: string): Promise<void> {
   let response: Response;
   try {
-    response = await fetch(`${API_URL}${path}`, { method: "DELETE" });
+    response = await authFetch(path, { method: "DELETE" });
   } catch {
     throw new ApiError("API injoignable (le serveur gratuit peut mettre ~1 min à se réveiller)", 0);
   }
@@ -146,7 +182,7 @@ export async function apiDelete(path: string): Promise<void> {
 export async function apiPostBlob(path: string, body: unknown): Promise<Blob> {
   let response: Response;
   try {
-    response = await fetch(`${API_URL}${path}`, {
+    response = await authFetch(path, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
@@ -174,7 +210,7 @@ export async function apiUpload<T>(path: string, field: string, file: Blob, file
   form.append(field, file, filename);
   let response: Response;
   try {
-    response = await fetch(`${API_URL}${path}`, { method: "POST", body: form });
+    response = await authFetch(path, { method: "POST", body: form });
   } catch {
     throw new ApiError("API injoignable (le serveur gratuit peut mettre ~1 min à se réveiller)", 0);
   }

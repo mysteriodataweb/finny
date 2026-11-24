@@ -580,3 +580,51 @@ sur le plan gratuit. Si XLK n'est pas coté, la carte Secteurs affichera « indi
 5. Production : après le déploiement, `scripts\telegram_set_webhook.py https://<backend>.onrender.com`.
 
 Tests : `tests/test_telegram_voice.py` (Gemini et Telegram simulés, aucune requête réseau ; l'encodage MP3 est réel).
+
+## 2026-11-24 — Phase 9 : rapport de 20 h, authentification, préparation du déploiement
+
+### Rapport quotidien (doc 3 §G)
+| Fichier | Rôle |
+|---|---|
+| `backend/app/services/reporting/daily.py` | Collecte (données réelles, provenance), synthèse IA facultative, mise en forme Markdown, stockage, envoi Telegram |
+| `backend/app/api/routes/reports.py` | `POST /api/reports/cron` (public, secret `X-Finny-Cron-Secret`), `GET /api/reports`, `/latest`, `/{date}`, `POST /api/reports/generate` |
+| `deploy/github-actions/daily-report.yml` | Modèle de tâche planifiée GitHub Actions (gratuit) |
+| `frontend/src/components/reports/` | Page Reports (archives, lecture, « Générer maintenant ») et carte de l'Overview |
+
+Les 8 sections demandées par le doc 3 : état général des marchés, évolution des indices, actualités importantes,
+événements économiques, opportunités détectées (**observations**, pas des recommandations), risques à surveiller,
+état du portefeuille virtuel, perspectives pour la prochaine séance (calendrier des résultats ; **aucune prévision
+chiffrée**). En tête, une « Synthèse de Finny » rédigée par Groq **à partir des seules données collectées** ; si l'IA
+est indisponible, le rapport reste complet et le dit.
+
+Planification : GitHub Actions appelle l'API à 19:05, 20:05 et 21:05 UTC ; l'API ne génère qu'une fois par jour et
+seulement s'il est au moins 20 h **à Casablanca** (fuseau `Africa/Casablanca`, changements d'heure gérés par tzdata).
+Le rapport est enregistré dans `daily_reports` (table déjà prévue) puis envoyé aux chats Telegram autorisés.
+La détection des mouvements utilise alors une réserve de crédits nulle (personne ne regarde le dashboard) et réessaie
+une minute plus tard les symboles reportés.
+
+### Authentification (doc 10)
+| Fichier | Rôle |
+|---|---|
+| `backend/app/services/auth.py` | Mot de passe unique → jeton signé HMAC-SHA256 (7 jours), vérification à temps constant |
+| `backend/app/api/deps.py` (`require_auth`) | Appliqué à toutes les routes privées |
+| `backend/app/api/routes/auth.py` | `POST /api/auth/login` (limité : 5/min, 30/jour par IP), `GET /api/auth/status` |
+| `frontend/src/components/auth/` | Écran de connexion, bouton de déconnexion ; jeton envoyé dans `Authorization: Bearer` |
+
+Règles : **en production, l'API est fermée tant que `FINNY_ACCESS_PASSWORD` n'est pas configuré** (503), jamais ouverte
+par erreur ; en développement local sans mot de passe, elle reste ouverte. Routes publiques : `/health`, connexion,
+webhook Telegram (secret propre), déclenchement du rapport (secret propre). Pas de cookie (domaines différents
+Vercel/Render) ; déconnexion = oubli du jeton ; changer `FINNY_SECRET_KEY` invalide toutes les sessions.
+
+### Sécurité des journaux
+Le masquage des secrets dans les journaux couvre désormais **tous** les champs secrets de la configuration
+automatiquement (avant : liste fixe) et le jeton Telegram présent dans les URL de la Bot API (`/bot<id>:<jeton>/`).
+
+### Déploiement
+Guide pas à pas : `docs/DEPLOIEMENT.md` (Render, Vercel, Neon, Telegram, GitHub Actions). Je n'ai accès à aucun de ces
+comptes depuis l'environnement de développement : la mise en ligne reste à faire par vous.
+
+### Vérifications
+- 219 tests backend (233 avec PostgreSQL local), lint et types du frontend OK, build Next.js OK.
+- Parcours vérifié dans le navigateur avec un backend de test en mode production : écran de connexion, mot de passe
+  refusé, connexion, génération d'un rapport, lecture, bouton de déconnexion.

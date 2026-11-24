@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { AuthGate } from "@/components/auth/AuthGate";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Topbar } from "@/components/layout/Topbar";
 import "./globals.css";
@@ -37,7 +38,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Sidebar />
           <div className="flex min-w-0 flex-1 flex-col gap-6 rounded-3xl bg-card p-4 sm:p-6 lg:p-8">
             <Topbar />
-            <main className="flex-1">{children}</main>
+            <main className="flex-1">
+              <AuthGate>{children}</AuthGate>
+            </main>
             <footer className="text-xs text-muted">
               Finny est un outil pédagogique. Portefeuille strictement virtuel — aucune transaction réelle,
               aucun conseil en investissement.

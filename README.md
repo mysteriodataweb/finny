@@ -6,7 +6,8 @@ Assistant financier personnel alimenté par l'IA : surveillance des marchés, ac
 indicateurs macroéconomiques, analyses pédagogiques et portefeuille **virtuel**
 (aucune transaction réelle).
 
-> Statut : **Phase 1 — Audit et préparation** (voir `docs/01_audit_et_plan.md`).
+> Statut : **phases 1 à 9 développées** (2026-11-24) — reste la mise en ligne avec vos clés :
+> [`docs/DEPLOIEMENT.md`](docs/DEPLOIEMENT.md).
 
 ## Structure du dépôt
 
@@ -14,10 +15,10 @@ indicateurs macroéconomiques, analyses pédagogiques et portefeuille **virtuel*
 finny/
 ├── prompt_claude/docs/   # Cahier des charges (source des exigences)
 ├── docs/                 # Explications techniques, journal des changements, erreurs
-├── backend/              # FastAPI (Phase 2+)
+├── backend/              # FastAPI, moteur de marché, agent IA, simulateur, backtesting, Telegram, rapports
 ├── scrapling-mcp/        # Serveur MCP Scrapling indépendant (Phase 4)
-├── frontend/             # Next.js + TypeScript + Tailwind (Phase 7)
-├── database/             # Schéma / migrations (Phase 2)
+├── frontend/             # Next.js + TypeScript + Tailwind (dashboard)
+├── deploy/               # Modèle de planification GitHub Actions (rapport de 20 h)
 ├── .env.example          # Variables d'environnement attendues (sans secrets)
 └── CLAUDE.md             # Règles de collaboration
 ```

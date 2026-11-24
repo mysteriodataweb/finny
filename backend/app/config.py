@@ -78,6 +78,15 @@ class Settings(BaseSettings):
                 out.add(int(part))
         return out
 
+    # Phase 9 — authentification (mot de passe unique + jeton signé) et déclenchement planifié des rapports.
+    finny_access_password: SecretStr | None = None
+    finny_secret_key: SecretStr | None = None       # 32 caractères minimum, aléatoires
+    auth_token_days: int = 7
+    login_per_minute: int = 5
+    login_per_day: int = 30
+    reports_cron_secret: SecretStr | None = None    # en-tête X-Finny-Cron-Secret (GitHub Actions)
+    report_hour_morocco: int = 20
+
     # Serveur MCP Scrapling (processus séparé, dossier scrapling-mcp/). Interpréteur Python de SON venv ;
     # si absent, détection automatique de scrapling-mcp/.venv. Non configuré = fonctionnalité désactivée.
     scrapling_mcp_python: str | None = None
