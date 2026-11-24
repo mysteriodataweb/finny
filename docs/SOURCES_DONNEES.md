@@ -10,7 +10,8 @@ Code : `backend/app/services/market_data/`.
 | Fonctionne | `/quote` (actions, ETF), `/time_series` (historique OHLCV), `/api_usage` |
 | **Refusé** | Indice `SPX` → « available starting with the Pro or Venture plan » ; `IXIC` invalide |
 | Choix Finny | Grands indices représentés par des **ETF qui les répliquent** : SPY (S&P 500), QQQ (Nasdaq-100), DIA (Dow Jones), **toujours affichés comme ETF**, jamais comme l'indice lui-même |
-| Limiteur | 7 appels/min (marge de 1) ; cache 60 s (cotations), 1 h (historique journalier) |
+| Limiteur | 7 **crédits**/min (marge de 1) ; une cotation groupée coûte 1 crédit par symbole ; cache 60 s (cotations), 1 h (historique journalier) |
+| Priorité (Phase 5c) | Les tâches de fond (détection, alertes) gardent 4 crédits de réserve pour l'affichage ; sinon elles sont « reportées » |
 
 ## Finnhub — `finnhub.py`
 | Élément | Constat |
@@ -18,6 +19,7 @@ Code : `backend/app/services/market_data/`.
 | Plan | gratuit — **60 requêtes/minute** (en-tête `x-ratelimit-limit`) |
 | Fonctionne | `/quote`, `/news`, `/company-news`, `/stock/profile2`, `/calendar/earnings` |
 | **Refusé** | `/stock/candle` (historique) → HTTP 403 ; l'historique vient donc de Twelve Data |
+| Calendrier des résultats | Champs lus (doc officielle) : `symbol`, `date`, `hour` (bmo/amc/dmh), `year`, `quarter`, `epsEstimate`, `epsActual`, `revenueEstimate`, `revenueActual` — présence contrôlée par `check_providers.py` |
 | Piège géré | Symbole inconnu → Finnhub renvoie des **zéros** ; le client lève une erreur au lieu d'afficher un prix de 0 |
 | Limiteur | 55 appels/min ; cache 60 s (cotations), 5–10 min (actualités), 24 h (profils) |
 

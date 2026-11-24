@@ -1,4 +1,4 @@
-# État du projet Finny — passation (2026-11-23)
+# État du projet Finny — passation (mis à jour le 2026-11-24)
 
 À lire en premier pour reprendre le développement (par exemple dans Claude Code en ligne).
 Détails des choix : `docs/JOURNAL.md`. Problèmes rencontrés : `docs/ERREURS_ET_AMELIORATIONS.md`.
@@ -23,23 +23,31 @@ Render redéploie automatiquement à chaque push sur `main`. Le frontend est dé
 | 4 Serveur MCP Scrapling (`scrapling-mcp/`) | ✅ (local uniquement ; 503 « non configuré » sur Render) |
 | 5a Agent IA Groq + outils + conversation | ✅ |
 | 5b Messages vocaux (Groq Whisper) | ✅ |
-| **5c Détection des mouvements de marché, alertes, calendrier des résultats** | ⏭️ **prochaine étape** |
-| 6 Simulateur, portefeuille virtuel, backtesting | à faire |
+| 5c Détection des mouvements de marché, alertes, calendrier des résultats | ✅ (tests simulés + PostgreSQL local ; **à vérifier avec les vraies clés**, voir JOURNAL) |
+| **6 Simulateur, portefeuille virtuel, backtesting** | ⏭️ **prochaine étape** |
 | 7 Dashboard complet (watchlist, recherche, secteurs) | partiellement fait |
 | 8 Telegram + synthèse vocale Gemini | à faire |
 | 9 Rapport de 20 h (Maroc), authentification, déploiement final | à faire |
 
-## Étape suivante : 5c (doc 12 §4)
-- Détection **déterministe en Python** (pas par le LLM) : fortes hausses et baisses, volatilité inhabituelle
-  (comparer la volatilité récente à celle de la période), à partir de `MarketDataEngine.history()` et des
-  fonctions de `backend/app/services/analysis/indicators.py`.
-- Attention au quota Twelve Data gratuit (8 crédits/min, 800/jour) : surveiller une courte liste de symboles et
-  mettre en cache.
-- Calendrier des résultats : `FinnhubClient.earnings_calendar()` existe déjà (vérifié en réel).
-- Alertes configurables (table à prévoir : la base actuelle n'a pas de table d'alertes).
-- Remplir les cartes vides de `frontend/src/app/intelligence/page.tsx` et de l'Overview.
+## Étape suivante : Phase 6 (doc 12 §5 et §6)
+- Simulateur : ordres virtuels market / limit, stop loss, take profit ; frais, spread, slippage documentés.
+  Un ordre limit reste **en attente** tant qu'un cours observé ne remplit pas la condition (tables
+  `portfolio_transactions`, `portfolio_positions`, `portfolio_snapshots` déjà prévues).
+- Trancher avant de coder : conflits C3 (un ou plusieurs portefeuilles) et C4 (types d'ordres) de
+  `docs/01_audit_et_plan.md` §3.
+- Attention au quota Twelve Data : réutiliser `background_quotes_wait()` / la réserve de crédits (Phase 5c).
+
+## Phase 5c en bref (détails : JOURNAL)
+- `GET /api/intelligence/movements` : forte hausse/baisse (±3 %), mouvement inhabituel (score z ≥ 2,5),
+  volatilité 5 j vs référence (×1,8 / ×0,5) — calculs Python sur `MONITOR_SYMBOLS`.
+- `GET /api/intelligence/earnings` : calendrier Finnhub (sociétés suivies `EARNINGS_SYMBOLS` ou toutes).
+- `/api/alerts` : alertes en base (table `market_alerts`), vérifiées sur cours observés ; 3 symboles max.
+- Limiteur Twelve Data en **crédits** + réserve de 4 crédits pour l'affichage (tâches de fond « reportées »).
 
 ## Actions manuelles en attente
+0. **Appliquer la migration Phase 5c sur Neon** : `cd backend` puis `.venv\Scripts\alembic upgrade head`
+   (crée `market_alerts`). Puis `.venv\Scripts\python scripts\check_providers.py` pour vérifier les champs
+   du calendrier des résultats avec la vraie clé Finnhub.
 1. **Render → finny-api → Environment** : ajouter `GROQ_API_KEY` (sinon `/api/chat` et `/api/speech/transcribe`
    répondent 503 en production), et éventuellement `DATABASE_URL` (enregistrement en base en production).
 2. **Régénérer la clé Finnhub** (elle est apparue dans un journal local en Phase 3), puis la mettre à jour
@@ -54,7 +62,7 @@ nouvel environnement, il faut le recréer avec les clés (Twelve Data, Finnhub, 
 # Backend (Python 3.13)
 cd backend
 uv venv --python 3.13 .venv && uv pip install --python .venv -r requirements-dev.txt
-.venv/bin/python -m pytest -q                     # 107 tests (ceux qui touchent Neon sont ignorés sans DATABASE_URL)
+.venv/bin/python -m pytest -q                     # 145 tests (ceux qui touchent Neon sont ignorés sans DATABASE_URL)
 .venv/bin/uvicorn app.main:app --reload           # http://localhost:8000/docs
 .venv/bin/python scripts/check_providers.py       # vraies API (Twelve Data, Finnhub, FRED)
 .venv/bin/python scripts/check_agent.py           # vrai modèle Groq

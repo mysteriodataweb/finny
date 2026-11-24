@@ -82,7 +82,15 @@ async def main() -> int:
 
         async def fh_earnings():
             d = (await fh.earnings_calendar(today, today + timedelta(days=7))).data
-            return f"{len(d.get('earningsCalendar', []))} publications de résultats dans les 7 jours"
+            rows = d.get("earningsCalendar", [])
+            # Phase 5c : le moteur lit ces champs (noms tirés de la documentation officielle) ; on vérifie
+            # qu'ils sont bien présents dans la vraie réponse.
+            expected = {"symbol", "date", "hour", "year", "quarter", "epsEstimate", "epsActual",
+                        "revenueEstimate", "revenueActual"}
+            missing = sorted(expected - set(rows[0])) if rows else []
+            if missing:
+                raise ProviderError("finnhub", f"champs absents de la réponse réelle : {', '.join(missing)}")
+            return f"{len(rows)} publications de résultats dans les 7 jours (champs attendus présents)"
 
         print("\n== Finnhub")
         results += [await check("cotation", fh_quote()), await check("actualités", fh_news()),

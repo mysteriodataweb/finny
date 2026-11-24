@@ -9,7 +9,7 @@ truststore.inject_into_ssl()
 from fastapi import FastAPI  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 
-from app.api.routes import chat, health, market, speech, web  # noqa: E402
+from app.api.routes import alerts, chat, health, intelligence, market, speech, web  # noqa: E402
 from app.config import Settings, get_settings  # noqa: E402
 from app.logging_utils import install_secret_redaction  # noqa: E402
 from app.services.market_data import FinnhubClient, FredClient, TwelveDataClient  # noqa: E402
@@ -73,7 +73,7 @@ app = FastAPI(title=settings.app_name, version="0.2.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "DELETE"],
     allow_headers=["*"],
     expose_headers=["Retry-After"],
 )
@@ -83,6 +83,8 @@ app.include_router(market.router)
 app.include_router(web.router)
 app.include_router(chat.router)
 app.include_router(speech.router)
+app.include_router(intelligence.router)
+app.include_router(alerts.router)
 
 
 @app.get("/")

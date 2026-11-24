@@ -15,6 +15,9 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any
 
+from datetime import timedelta
+
+from app.config import get_settings
 from app.services.analysis.indicators import price_stats
 from app.services.market_data import ProviderError
 from app.services.market_engine import EngineUnavailable, MarketDataEngine, Provenance
@@ -142,6 +145,44 @@ async def get_price_history_stats(ctx: ToolContext, args: dict) -> dict:
         "rejected_bars": history.rejected_bars, **_prov(history.provenance)}}
 
 
+async def get_market_movements(ctx: ToolContext, args: dict) -> dict:
+    raw = args.get("symbols")
+    if raw is None or raw == []:
+        symbols = get_settings().monitor_symbol_list[:5]
+    elif isinstance(raw, list):
+        symbols = list(dict.fromkeys(_symbol(s) for s in raw))[:5]
+    else:
+        raise ToolArgumentError("« symbols » doit être une liste.")
+    reports = await ctx.engine.scan_movements(symbols)
+    return {"ok": True, "computed_by": "Finny (Python, clôtures journalières Twelve Data)", "data": [
+        {"symbol": r.symbol, **({"etf_tracking": r.tracks_index} if r.tracks_index else {}),
+         "available": r.available, "last_date": r.last_date.isoformat() if r.last_date else None,
+         "last_close": _r(r.last_close, 4), "last_change_pct": r.last_change_pct, "zscore": r.zscore,
+         "volatility_ratio_recent_vs_reference": r.volatility_ratio,
+         "last_bar_provisional": r.last_bar_provisional,
+         "signals": [s.message for s in r.signals], "note": r.note, "source": r.provenance.source}
+        for r in reports]}
+
+
+async def get_earnings_calendar(ctx: ToolContext, args: dict) -> dict:
+    days = _int(args.get("days"), 14, 1, 30)
+    raw = args.get("symbols")
+    if raw is None or raw == []:
+        symbols = get_settings().earnings_symbol_list
+    elif isinstance(raw, list):
+        symbols = [_symbol(s) for s in raw][:10]
+    else:
+        raise ToolArgumentError("« symbols » doit être une liste.")
+    today = ctx.engine.now().date()
+    events = await ctx.engine.earnings(today, today + timedelta(days=days), symbols, limit=15)
+    return {"ok": True, "from": today.isoformat(), "to": (today + timedelta(days=days)).isoformat(),
+            "source": "finnhub", "note": "eps/revenue *_estimate = estimations des analystes, pas des résultats.",
+            "data": [{"symbol": e.symbol, "date": e.date.isoformat(), "hour": e.hour, "quarter": e.quarter,
+                      "year": e.year, "eps_estimate": e.eps_estimate, "eps_actual": e.eps_actual,
+                      "revenue_estimate": e.revenue_estimate, "revenue_actual": e.revenue_actual}
+                     for e in events]}
+
+
 def _news(items) -> list[dict]:
     return [{"headline": n.headline[:200], "publisher": n.publisher,
              "published_at": n.published_at.isoformat()[:16] + "Z" if n.published_at else None,
@@ -235,6 +276,18 @@ TOOLS: list[Tool] = [
     Tool("get_economic_indicators",
          "Indicateurs macro américains (FRED) : inflation CPI, taux Fed, chômage, PIB, rendements à 2 et 10 ans.",
          {"type": "object", "properties": {}}, get_economic_indicators),
+    Tool("get_market_movements",
+         "Signaux de marché DÉJÀ CALCULÉS par Finny : fortes hausses/baisses, variations inhabituelles (score z), "
+         "changements de volatilité, sur la dernière séance. Sans symboles : liste surveillée par défaut.",
+         {"type": "object", "properties": {"symbols": {"type": "array", "items": _SYMBOL_PROP,
+                                                       "description": "0 à 5 symboles"}}},
+         get_market_movements),
+    Tool("get_earnings_calendar",
+         "Publications de résultats d'entreprises à venir (Finnhub) : date, moment (bmo/amc), estimations.",
+         {"type": "object", "properties": {"symbols": {"type": "array", "items": _SYMBOL_PROP,
+                                                       "description": "facultatif, 1 à 10 symboles"},
+                                           "days": {"type": "integer", "description": "1 à 30 (défaut 14)"}}},
+         get_earnings_calendar),
     Tool("list_allowed_web_domains", "Domaines de sites officiels que Finny peut lire.",
          {"type": "object", "properties": {}}, list_allowed_web_domains),
     Tool("search_official_page",

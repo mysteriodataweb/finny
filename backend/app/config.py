@@ -61,6 +61,24 @@ class Settings(BaseSettings):
     scrapling_mcp_python: str | None = None
     scrapling_mcp_dir: str = str(ROOT_DIR / "scrapling-mcp")
 
+    # Phase 5c — surveillance des mouvements (1 crédit Twelve Data par symbole et par heure, grâce au cache).
+    # Liste courte volontairement : 8 crédits/min et 800/jour sur le plan gratuit.
+    monitor_symbols: str = "SPY,QQQ,DIA,NVDA,AAPL"
+    # Calendrier des résultats : sociétés suivies par défaut (filtre d'affichage, aucun coût).
+    earnings_symbols: str = "AAPL,MSFT,NVDA,AMZN,GOOGL,META,TSLA,AVGO,JPM,NFLX"
+
+    @staticmethod
+    def _split(value: str) -> list[str]:
+        return [s.strip().upper() for s in value.split(",") if s.strip()]
+
+    @property
+    def monitor_symbol_list(self) -> list[str]:
+        return self._split(self.monitor_symbols)
+
+    @property
+    def earnings_symbol_list(self) -> list[str]:
+        return self._split(self.earnings_symbols)
+
     @property
     def cors_origins(self) -> list[str]:
         return [o.strip() for o in self.frontend_origins.split(",") if o.strip()]

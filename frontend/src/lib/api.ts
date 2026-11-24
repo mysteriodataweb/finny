@@ -123,6 +123,25 @@ export async function apiPost<T>(path: string, body: unknown, signal?: AbortSign
   return (await response.json()) as T;
 }
 
+export async function apiDelete(path: string): Promise<void> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, { method: "DELETE" });
+  } catch {
+    throw new ApiError("API injoignable (le serveur gratuit peut mettre ~1 min à se réveiller)", 0);
+  }
+  if (!response.ok) {
+    let detail = `HTTP ${response.status}`;
+    try {
+      const data = await response.json();
+      if (typeof data?.detail === "string") detail = data.detail;
+    } catch {
+      /* corps non JSON */
+    }
+    throw new ApiError(detail, response.status);
+  }
+}
+
 /** Envoi d'un fichier (multipart/form-data). */
 export async function apiUpload<T>(path: string, field: string, file: Blob, filename: string): Promise<T> {
   const form = new FormData();
@@ -159,6 +178,66 @@ export type ChatResponse = {
   tools_used: ToolUsed[];
   disclaimer: string;
 };
+
+// ------------------------------------------------------------------ intelligence (Phase 5c)
+export type MovementSignal = {
+  kind: "large_gain" | "large_loss" | "unusual_move" | "volatility_spike" | "volatility_drop";
+  severity: "medium" | "high";
+  message: string;
+};
+
+export type MovementReport = {
+  symbol: string;
+  tracks_index: string | null;
+  currency: string | null;
+  available: boolean;
+  deferred: boolean;
+  last_close: number | null;
+  last_date: string | null;
+  last_bar_provisional: boolean;
+  last_change_pct: number | null;
+  zscore: number | null;
+  recent_volatility_pct: number | null;
+  reference_volatility_pct: number | null;
+  volatility_ratio: number | null;
+  bars: number;
+  signals: MovementSignal[];
+  note: string | null;
+  provenance: Provenance;
+};
+
+export type EarningsEvent = {
+  symbol: string;
+  date: string;
+  hour: "bmo" | "amc" | "dmh" | null;
+  year: number | null;
+  quarter: number | null;
+  eps_estimate: number | null;
+  eps_actual: number | null;
+  revenue_estimate: number | null;
+  revenue_actual: number | null;
+  provenance: Provenance;
+};
+
+export type AlertCondition = "price_above" | "price_below" | "change_pct_up" | "change_pct_down";
+
+export type MarketAlert = {
+  id: number;
+  symbol: string;
+  condition: AlertCondition;
+  threshold: number;
+  description: string;
+  status: "active" | "triggered" | "disabled";
+  note: string | null;
+  created_at: string | null;
+  last_checked_at: string | null;
+  triggered_at: string | null;
+  triggered_value: number | null;
+  triggered_source: string | null;
+  triggered_market_time: string | null;
+};
+
+export type AlertCheck = { checked_at: string; triggered: MarketAlert[]; remarks: string[] };
 
 // ------------------------------------------------------------------ formatage (fr-FR)
 export function formatNumber(value: number | null | undefined, digits = 2): string {
