@@ -128,25 +128,25 @@ async def test_engine_movement_report_has_provenance_and_signals():
 
 @pytest.mark.anyio
 async def test_scan_keeps_credit_reserve_and_sorts_signals_first():
-    """Limite de 6 crédits, réserve de 4 : 2 analyses, la 3e est reportée (jamais inventée)."""
+    """Limite de 5 crédits, réserve de 3 : 2 analyses, la 3e est reportée (jamais inventée)."""
     closes_calm = calm_series()
     closes_move = calm_series() + [calm_series()[-1] * 0.95]
 
     def series(request):
         return ts_body(closes_move if request.url.params["symbol"] == "NVDA" else closes_calm)
 
-    td = TwelveDataClient("k", transport=mock({"/time_series": series}), rate_limiter=RateLimiter(6, 60))
+    td = TwelveDataClient("k", transport=mock({"/time_series": series}), rate_limiter=RateLimiter(5, 60))
     eng = MarketDataEngine(td, None, None, clock=lambda: NOW)
     reports = await eng.scan_movements(["AAPL", "NVDA", "MSFT"])
     assert [r.symbol for r in reports] == ["NVDA", "AAPL", "MSFT"]
     deferred = reports[-1]
     assert not deferred.available and deferred.deferred and deferred.signals == []
     assert deferred.provenance.freshness is Freshness.UNAVAILABLE and "reportée" in deferred.note
-    assert td.remaining_credits() == 4  # la réserve est intacte pour l'affichage
+    assert td.remaining_credits() == 3  # la réserve est intacte pour l'affichage
 
     # Données en cache : aucun crédit consommé, donc pas de report pour AAPL et NVDA.
     again = await eng.scan_movements(["AAPL", "NVDA"])
-    assert all(r.available for r in again) and td.remaining_credits() == 4
+    assert all(r.available for r in again) and td.remaining_credits() == 3
 
 
 @pytest.mark.anyio
@@ -276,17 +276,22 @@ def test_alert_limits(session_factory, monkeypatch):
             svc.create_alert(s, "AAPL", AlertCondition.PRICE_ABOVE, Decimal("0"))
 
 
+def fh_alert_quote(price=250.0, days_old=0):
+    """Cotation Finnhub de test (c cours, dp variation %, t horodatage)."""
+    ts = int((NOW - timedelta(days=days_old, minutes=5)).timestamp())
+    return lambda r: {"c": price, "d": 1.0, "dp": 1.0, "pc": price - 1, "t": ts}
+
+
 @pytest.mark.anyio
 async def test_check_alerts_triggers_once_with_provenance(session_factory):
-    eng = engine_with(td={"/quote": lambda r: {s: td_quote(s, close="250") for s in r.url.params["symbol"].split(",")}
-                          if "," in r.url.params["symbol"] else td_quote(r.url.params["symbol"], close="250")})
+    eng = engine_with(td={}, fh={"/quote": fh_alert_quote(250.0)})
     with session_factory() as s:
         hit = svc.create_alert(s, "AAPL", AlertCondition.PRICE_ABOVE, Decimal("200"))
         miss = svc.create_alert(s, "MSFT", AlertCondition.PRICE_BELOW, Decimal("100"))
         fired, remarks = await svc.check_alerts(s, eng, NOW)
         assert fired == [hit] and remarks == []
         assert hit.status is AlertStatus.TRIGGERED and hit.triggered_value == Decimal("250")
-        assert hit.triggered_source == "twelvedata" and hit.triggered_market_time is not None
+        assert hit.triggered_source == "finnhub" and hit.triggered_market_time is not None
         assert miss.status is AlertStatus.ACTIVE and miss.last_checked_at == NOW
         fired_again, _ = await svc.check_alerts(s, eng, NOW)
         assert fired_again == []  # pas de redéclenchement tant qu'elle n'est pas réarmée
@@ -296,7 +301,7 @@ async def test_check_alerts_triggers_once_with_provenance(session_factory):
 
 @pytest.mark.anyio
 async def test_check_alerts_stale_quote_does_not_trigger(session_factory):
-    eng = engine_with(td={"/quote": td_quote("AAPL", close="250", day="2026-11-01")})  # > 5 jours : périmé
+    eng = engine_with(td={}, fh={"/quote": fh_alert_quote(250.0, days_old=30)})  # > 5 jours : périmé
     with session_factory() as s:
         alert = svc.create_alert(s, "AAPL", AlertCondition.PRICE_ABOVE, Decimal("200"))
         fired, remarks = await svc.check_alerts(s, eng, NOW)
@@ -316,7 +321,8 @@ def api(monkeypatch, session_factory):
         return {s: td_quote(s, close="250") for s in syms} if len(syms) > 1 else td_quote(syms[0], close="250")
 
     monkeypatch.setattr(main, "build_engine", lambda s: engine_with(
-        td={"/time_series": ts_body(closes), "/quote": quote_route}, fh={"/calendar/earnings": EARNINGS}))
+        td={"/time_series": ts_body(closes), "/quote": quote_route},
+        fh={"/calendar/earnings": EARNINGS, "/quote": fh_alert_quote(250.0)}))
 
     def db():
         with session_factory() as s, s.begin():
@@ -376,16 +382,18 @@ def test_route_alerts_without_database_gives_503(monkeypatch):
 
 
 @pytest.mark.anyio
-async def test_check_alerts_deferred_when_it_would_eat_the_display_reserve(session_factory):
+async def test_check_alerts_uses_no_twelve_data_credit(session_factory):
+    """Corrigé après la vérification en production : la vérification des alertes ne concurrence plus l'affichage."""
     limiter = RateLimiter(7, 60)
-    td = TwelveDataClient("k", transport=mock({"/quote": td_quote("AAPL", close="250")}), rate_limiter=limiter)
-    eng = MarketDataEngine(td, None, None, clock=lambda: NOW)
-    limiter.acquire("twelvedata", cost=3)  # ex. cotations des indices déjà demandées dans la minute
+    td = TwelveDataClient("k", transport=mock({}), rate_limiter=limiter)
+    from app.services.market_data import FinnhubClient
+
+    fh = FinnhubClient("k", transport=mock({"/quote": fh_alert_quote(250.0)}))
+    eng = MarketDataEngine(td, fh, None, clock=lambda: NOW)
     with session_factory() as s:
         alert = svc.create_alert(s, "AAPL", AlertCondition.PRICE_ABOVE, Decimal("200"))
-        fired, remarks = await svc.check_alerts(s, eng, NOW)
-        assert fired == [] and alert.status is AlertStatus.ACTIVE and "reportée" in remarks[0]
-        assert limiter.remaining() == 4  # rien n'a été consommé
+        fired, _ = await svc.check_alerts(s, eng, NOW)
+        assert fired == [alert] and limiter.remaining() == 7
 
 
 # ------------------------------------------------------------------ outils de l'agent

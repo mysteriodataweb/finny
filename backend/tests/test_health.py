@@ -52,3 +52,25 @@ def test_redaction_covers_every_secret_and_telegram_urls():
     assert f.redact("POST https://api.telegram.org/bot987:zzZ_-9/sendMessage") == \
         "POST https://api.telegram.org/bot***/sendMessage"
     assert "zz" not in f.redact("GET https://api.telegram.org/file/bot987:zzZ/voice/file_1.oga")
+
+
+def test_database_schema_reports_current_and_expected_revision(monkeypatch):
+    """/health indique si les migrations sont appliquées (diagnostic de production, sans secret)."""
+    from sqlalchemy import create_engine, text
+
+    from app.api.routes import health
+
+    engine = create_engine("sqlite://")
+    with engine.begin() as conn:
+        conn.execute(text("CREATE TABLE alembic_version (version_num VARCHAR(32))"))
+        conn.execute(text("INSERT INTO alembic_version VALUES ('255331a57806')"))
+    monkeypatch.setattr("app.db.session.get_engine", lambda: engine)
+    health._schema_cache.update(at=0.0, value=None)
+    old = health.database_schema()
+    assert old["current"] == "255331a57806" and old["up_to_date"] is False and old["expected"] != old["current"]
+
+    with engine.begin() as conn:
+        conn.execute(text("UPDATE alembic_version SET version_num = :v"), {"v": old["expected"]})
+    health._schema_cache.update(at=0.0, value=None)
+    assert health.database_schema()["up_to_date"] is True
+    health._schema_cache.update(at=0.0, value=None)

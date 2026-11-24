@@ -18,9 +18,9 @@ from app.db.models import AlertCondition, AlertStatus, MarketAlert
 from app.services.market_engine import Freshness, MarketDataEngine, Quote
 
 MAX_ACTIVE_ALERTS = 20
-# Toutes les alertes actives sont vérifiées en UNE requête de cotations (1 crédit par symbole).
-# 3 symboles distincts maximum : 3 crédits + 4 réservés à l'affichage = 7, la limite par minute du limiteur.
-MAX_ALERT_SYMBOLS = 3
+# Vérification avec les cotations Finnhub (60 requêtes/min, aucun crédit Twelve Data) : corrigé le 2026-11-24
+# après la vérification en production (avec Twelve Data, la vérification concurrençait l'affichage des indices).
+MAX_ALERT_SYMBOLS = 10
 USABLE = {Freshness.DELAYED, Freshness.REAL_TIME}
 
 CONDITION_LABELS = {
@@ -78,7 +78,7 @@ def _check_limits(session: Session, symbol: str) -> None:
     symbols = {a.symbol for a in active} | {symbol}
     if len(symbols) > MAX_ALERT_SYMBOLS:
         raise AlertLimitError(f"Au plus {MAX_ALERT_SYMBOLS} symboles distincts surveillés par les alertes actives "
-                              "(quota du plan gratuit Twelve Data).")
+                              "(quota du plan gratuit Finnhub).")
 
 
 def create_alert(session: Session, symbol: str, condition: AlertCondition, threshold: Decimal,
@@ -114,7 +114,7 @@ def rearm_alert(session: Session, alert: MarketAlert) -> MarketAlert:
 
 
 async def check_alerts(session: Session, engine: MarketDataEngine, now: datetime) -> tuple[list[MarketAlert], list[str]]:
-    """Vérifie toutes les alertes actives avec UNE requête de cotations.
+    """Vérifie toutes les alertes actives avec les cotations Finnhub (une requête par symbole, cache 60 s).
 
     Retourne (alertes nouvellement déclenchées, remarques). Les erreurs fournisseur remontent à l'appelant.
     """
@@ -122,10 +122,7 @@ async def check_alerts(session: Session, engine: MarketDataEngine, now: datetime
     if not active:
         return [], []
     symbols = sorted({a.symbol for a in active})[:MAX_ALERT_SYMBOLS]
-    wait = engine.background_quotes_wait(symbols)
-    if wait:
-        return [], [f"Vérification reportée pour préserver le quota Twelve Data : réessayer dans {wait:.0f} s."]
-    quotes = {q.symbol: q for q in await engine.quotes(symbols)}
+    quotes = {q.symbol: q for q in await engine.light_quotes(symbols)}
     fired: list[MarketAlert] = []
     remarks: list[str] = []
     for alert in active:

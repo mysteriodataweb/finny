@@ -11,7 +11,7 @@ const CONDITIONS: { value: AlertCondition; label: string; unit: string }[] = [
   { value: "change_pct_up", label: "Hausse du jour ≥", unit: "%" },
   { value: "change_pct_down", label: "Baisse du jour ≥", unit: "%" },
 ];
-const CHECK_EVERY_MS = 600_000; // 10 min : une requête de cotations (≤ 3 crédits) ; ménage les 800 crédits/jour
+const CHECK_EVERY_MS = 300_000; // 5 min : cotations Finnhub (60 requêtes/min), aucun crédit Twelve Data
 const RETRY_MS = 75_000; // vérification reportée par le backend (quota) : nouvel essai après ~1 min
 
 function errorText(e: unknown): string {
@@ -21,7 +21,7 @@ function errorText(e: unknown): string {
 
 /**
  * Alertes configurables (stockées en base Neon). Vérifiées par le backend sur les derniers cours observés,
- * toutes les 10 min tant que la page est ouverte. Pas de notification hors du site avant la Phase 8 (Telegram).
+ * toutes les 5 min tant que la page est ouverte. Pas de notification hors du site avant la Phase 8 (Telegram).
  */
 export function AlertsPanel({ compact = false }: { compact?: boolean }) {
   const [alerts, setAlerts] = useState<MarketAlert[] | null>(null);
@@ -186,7 +186,7 @@ export function AlertsPanel({ compact = false }: { compact?: boolean }) {
       {error && <p className={`text-xs ${alerts ? "mt-3 text-muted" : "py-4 text-center text-negative"}`}>{error}</p>}
       {!compact && lastCheck && (
         <p className="mt-2 text-[11px] text-muted">
-          Dernière vérification {formatDateTime(lastCheck.checked_at)} sur les cours différés Twelve Data
+          Dernière vérification {formatDateTime(lastCheck.checked_at)} sur les cours différés Finnhub
           {lastCheck.remarks.length > 0 && ` · ${lastCheck.remarks.map((r) => r.replace(/\.$/, "")).join(" ; ")}`}. Notification Telegram : Phase 8.
         </p>
       )}

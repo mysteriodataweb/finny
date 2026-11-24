@@ -52,9 +52,10 @@ MAX_QUOTE_SYMBOLS = 5  # protège le quota Twelve Data (8 crédits/min sur le pl
 # donc même entrée de cache Twelve Data (1 h) : pas de crédit consommé deux fois.
 MOVEMENT_BARS = 66
 MAX_MOVEMENT_SYMBOLS = 8
-# Crédits Twelve Data laissés libres par les tâches de fond (détection, vérification des alertes) pour
-# l'affichage demandé par l'utilisateur (cotations des 3 indices : 3 crédits, graphique : 1).
-BACKGROUND_CREDIT_RESERVE = 4
+# Crédits Twelve Data laissés libres par les tâches de fond (détection des mouvements) pour l'affichage des
+# 3 indices (3 crédits par minute tant que l'Overview est ouverte). Était 4 : avec l'Overview ouverte, il restait
+# exactement 4 crédits et la détection n'avançait jamais (constaté en production le 2026-11-24).
+BACKGROUND_CREDIT_RESERVE = 3
 HOUR_LABELS = {"bmo", "amc", "dmh"}
 # Heure de clôture des marchés actions américains (heure locale de la place). Simplification documentée :
 # ne tient pas compte des demi-séances (veilles de fêtes).
