@@ -85,3 +85,18 @@ def session_scope() -> Iterator[Session]:
         raise
     finally:
         session.close()
+
+
+def require_auth(request: Request) -> None:
+    """Protège les routes privées (doc 10). Voir app/services/auth.py pour la politique."""
+    from app.services.auth import policy_from_settings
+
+    policy = policy_from_settings()
+    if not policy.required:
+        return  # développement local sans mot de passe
+    if not policy.enabled:
+        raise HTTPException(503, detail="Authentification non configurée sur le serveur (FINNY_ACCESS_PASSWORD).")
+    header = request.headers.get("authorization", "")
+    token = header[7:].strip() if header.lower().startswith("bearer ") else None
+    if not policy.verify(token):
+        raise HTTPException(401, detail="Authentification requise.", headers={"WWW-Authenticate": "Bearer"})

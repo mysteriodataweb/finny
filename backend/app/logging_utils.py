@@ -10,9 +10,13 @@ from __future__ import annotations
 import logging
 import re
 
+from pydantic import SecretStr
+
 from app.config import Settings
 
-KEY_PARAMS = re.compile(r"((?:apikey|api_key|token|password)=)[^&\s\"']+", re.IGNORECASE)
+KEY_PARAMS = re.compile(r"((?:apikey|api_key|token|password|key)=)[^&\s\"']+", re.IGNORECASE)
+# URL de la Bot API Telegram : https://api.telegram.org/bot<id>:<jeton>/méthode (jeton dans le chemin).
+TELEGRAM_TOKEN = re.compile(r"(/(?:file/)?bot)\d+:[A-Za-z0-9_-]+")
 
 
 class RedactSecretsFilter(logging.Filter):
@@ -22,6 +26,7 @@ class RedactSecretsFilter(logging.Filter):
 
     def redact(self, text: str) -> str:
         text = KEY_PARAMS.sub(r"\1***", text)
+        text = TELEGRAM_TOKEN.sub(r"\1***", text)
         for secret in self._secrets:
             text = text.replace(secret, "***")
         return text
@@ -35,10 +40,11 @@ class RedactSecretsFilter(logging.Filter):
 
 
 def _secret_values(settings: Settings) -> list[str]:
+    """TOUS les champs secrets de la configuration (SecretStr), y compris ceux ajoutés plus tard."""
     values = []
-    for field in ("twelvedata_api_key", "finnhub_api_key", "fred_api_key", "groq_api_key", "database_url"):
-        value = getattr(settings, field, None)
-        if value is not None:
+    for name in type(settings).model_fields:
+        value = getattr(settings, name, None)
+        if isinstance(value, SecretStr) and value.get_secret_value().strip():
             values.append(value.get_secret_value().strip())
     return values
 
@@ -49,6 +55,6 @@ def install_secret_redaction(settings: Settings) -> RedactSecretsFilter:
     redactor = RedactSecretsFilter(_secret_values(settings))
     for handler in logging.getLogger().handlers:
         handler.addFilter(redactor)
-    for name in ("uvicorn", "uvicorn.error", "uvicorn.access", "finny"):
+    for name in ("uvicorn", "uvicorn.error", "uvicorn.access", "finny", "telegram", "google_genai"):
         logging.getLogger(name).addFilter(redactor)
     return redactor

@@ -1,0 +1,28 @@
+# Déclenche le rapport quotidien de Finny (20 h, heure du Maroc) — GitHub Actions, gratuit.
+# À COPIER dans .github/workflows/daily-report.yml (voir docs/DEPLOIEMENT.md).
+#
+# GitHub planifie en UTC et le Maroc change d'heure (UTC+0 / UTC+1) : on appelle à 19:05, 20:05 et 21:05 UTC.
+# Le backend ne génère qu'une fois par jour, et seulement s'il est au moins 20 h au Maroc (route idempotente).
+# Secrets du dépôt à créer : FINNY_API_URL (ex. https://finny-api-xxxx.onrender.com) et FINNY_REPORTS_CRON_SECRET.
+name: Rapport quotidien Finny
+
+on:
+  schedule:
+    - cron: "5 19,20,21 * * *"
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Réveiller le backend (Render gratuit s'endort) puis déclencher le rapport
+        env:
+          API_URL: ${{ secrets.FINNY_API_URL }}
+          CRON_SECRET: ${{ secrets.FINNY_REPORTS_CRON_SECRET }}
+        run: |
+          curl --silent --show-error --retry 6 --retry-delay 20 --retry-all-errors --max-time 90 "$API_URL/health" > /dev/null
+          curl --silent --show-error --fail-with-body --retry 3 --retry-delay 20 --max-time 90 \
+            -X POST -H "X-Finny-Cron-Secret: $CRON_SECRET" "$API_URL/api/reports/cron"

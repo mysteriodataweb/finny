@@ -1,4 +1,6 @@
-import { Bell, UserRound } from "lucide-react";
+import Link from "next/link";
+import { Bell } from "lucide-react";
+import { LogoutButton } from "@/components/auth/LogoutButton";
 import { SearchBox } from "@/components/markets/SearchBox";
 import { MobileNav } from "./MobileNav";
 import { ThemeToggle } from "./ThemeToggle";
@@ -13,22 +15,15 @@ export function Topbar() {
 
       <div className="ml-auto flex shrink-0 items-center gap-2">
         <ThemeToggle />
-        <button
-          type="button"
-          aria-label="Notifications : aucune"
-          title="Alertes : page Market Intelligence"
-          className="grid size-10 place-items-center rounded-full bg-surface"
+        <Link
+          href="/intelligence"
+          aria-label="Alertes de marché"
+          title="Alertes de marché (Market Intelligence)"
+          className="grid size-10 place-items-center rounded-full bg-surface hover:bg-accent-soft"
         >
           <Bell className="size-[18px]" />
-        </button>
-        <div
-          role="img"
-          aria-label="Profil"
-          title="Profil utilisateur — l'authentification est prévue avant le déploiement public"
-          className="grid size-10 place-items-center rounded-full bg-burgundy text-white"
-        >
-          <UserRound className="size-[18px]" />
-        </div>
+        </Link>
+        <LogoutButton />
       </div>
     </header>
   );
