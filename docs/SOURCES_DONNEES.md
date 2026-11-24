@@ -11,7 +11,7 @@ Code : `backend/app/services/market_data/`.
 | **Refusé** | Indice `SPX` → « available starting with the Pro or Venture plan » ; `IXIC` invalide |
 | Choix Finny | Grands indices représentés par des **ETF qui les répliquent** : SPY (S&P 500), QQQ (Nasdaq-100), DIA (Dow Jones), **toujours affichés comme ETF**, jamais comme l'indice lui-même |
 | Limiteur | 7 **crédits**/min (marge de 1) ; une cotation groupée coûte 1 crédit par symbole ; cache 60 s (cotations), 1 h (historique journalier) |
-| Priorité (Phase 5c) | Les tâches de fond (détection, alertes) gardent 4 crédits de réserve pour l'affichage ; sinon elles sont « reportées » |
+| Priorité (Phase 5c, corrigée le 2026-11-24) | La détection des mouvements garde 3 crédits de réserve pour l'affichage des indices ; sinon elle est « reportée ». Les alertes, la watchlist, les secteurs et la recherche passent par Finnhub |
 
 ## Finnhub — `finnhub.py`
 | Élément | Constat |

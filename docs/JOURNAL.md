@@ -630,3 +630,34 @@ comptes depuis l'environnement de développement : la mise en ligne reste à fai
 - 219 tests backend (233 avec PostgreSQL local), lint et types du frontend OK, build Next.js OK.
 - Parcours vérifié dans le navigateur avec un backend de test en mode production : écran de connexion, mot de passe
   refusé, connexion, génération d'un rapport, lecture, bouton de déconnexion.
+
+
+## 2026-11-24 — Vérification en production (après migration annoncée)
+
+Vérifié depuis l'environnement cloud (hôtes Render et Vercel autorisés pour cette session) :
+
+| Élément | Résultat |
+|---|---|
+| `/health` | OK — production, base, Twelve Data, Finnhub, FRED, Groq, Telegram configurés ; voix Gemini non configurée |
+| Site Vercel | Nouvelle version en ligne |
+| Indices, historique, actualités, FRED, recherche, secteurs, calendrier des résultats | OK, **données réelles** (ex. SPY 719,25 $, séance en cours, « différé ») |
+| Agent Groq (`/api/chat`) | OK (`openai/gpt-oss-120b`) |
+| Backtest AAPL 1 an | OK : +31,03 % contre +10,07 % pour SPY |
+| Portefeuilles (liste), rapports (liste), watchlist | OK |
+| `/api/alerts`, valorisation du portefeuille | **Erreur 500** — les deux routes qui dépendent des migrations `5c1a7e2b9d40` et `6a3d1f0c7b21` : la base utilisée par Render ne semble pas migrée |
+| Détection des mouvements | Toujours « reportée » : **défaut de conception corrigé** (ci-dessous) |
+
+### Corrections (branche de travail ; mise en production à valider)
+1. **Réserve de crédits** : avec l'Overview ouverte, les indices consomment 3 crédits par minute ; il restait exactement
+   4 crédits, soit la réserve : la détection n'avançait jamais. Réserve ramenée à 3 : environ un symbole analysé par
+   minute, puis tout est en cache pendant 1 h.
+2. **Alertes** vérifiées avec les cotations **Finnhub** (aucun crédit Twelve Data) : plus de concurrence avec
+   l'affichage ; 10 symboles au lieu de 3 ; vérification toutes les 5 min.
+3. **Diagnostic** : `/health` indique `database_schema` = version Alembic en base, version attendue par le code et
+   `up_to_date` (mis en cache 10 min pour ne pas réveiller Neon à chaque appel).
+
+### Migration : piste la plus probable
+Si `alembic upgrade head` a été lancé depuis une copie locale **pas encore mise à jour** (sans `git pull`), Alembic ne
+connaît pas les nouvelles migrations et ne fait rien. Vérifier : `git pull`, puis `.venv\Scripts\alembic current`
+doit afficher `6a3d1f0c7b21 (head)` ; sinon `.venv\Scripts\alembic upgrade head`. Vérifier aussi que `DATABASE_URL`
+du `.env` local est la même base (même branche Neon) que celle de Render.
