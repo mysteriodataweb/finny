@@ -1,7 +1,8 @@
-import { Activity, Bell, Building2 } from "lucide-react";
 import { ChatPanel } from "@/components/chat/ChatPanel";
+import { AlertsPanel } from "@/components/intelligence/AlertsPanel";
+import { EarningsList } from "@/components/intelligence/EarningsList";
+import { MovementsList } from "@/components/intelligence/MovementsList";
 import { Card } from "@/components/ui/Card";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getNavItem } from "@/lib/nav";
 
@@ -9,6 +10,7 @@ const SUGGESTIONS = [
   "Comment se porte NVIDIA sur le dernier mois ? Chiffres clés et risques.",
   "Résume l'état des marchés américains aujourd'hui.",
   "Quels indicateurs économiques surveiller en ce moment et pourquoi ?",
+  "Y a-t-il des mouvements inhabituels sur les marchés ? Quelles causes possibles ?",
   "What happened to Apple stock over the last 3 months?",
 ];
 
@@ -24,14 +26,14 @@ export default function IntelligencePage() {
           />
         </Card>
         <div className="flex min-w-0 flex-col gap-6">
-          <Card title="Mouvements inhabituels">
-            <EmptyState icon={Activity} title="Détection à venir" text="Hausses, baisses et volatilité inhabituelles calculées en Python." phase="5" compact />
+          <Card title="Mouvements détectés">
+            <MovementsList />
           </Card>
-          <Card title="Événements d'entreprises">
-            <EmptyState icon={Building2} title="Calendrier à venir" text="Publications de résultats (Finnhub)." phase="5" compact />
+          <Card title="Publications de résultats">
+            <EarningsList />
           </Card>
           <Card title="Alertes">
-            <EmptyState icon={Bell} title="Aucune alerte configurée" text="Alertes et notifications configurables." phase="5" compact />
+            <AlertsPanel />
           </Card>
         </div>
       </div>

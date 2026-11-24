@@ -55,7 +55,7 @@ class TwelveDataClient(BaseProviderClient):
         cleaned = sorted({s.strip().upper() for s in symbols if s.strip()})
         if not cleaned:
             raise ValueError("Aucun symbole")
-        result = await self._get("/quote", {"symbol": ",".join(cleaned)}, ttl=60)
+        result = await self._get("/quote", {"symbol": ",".join(cleaned)}, ttl=60, cost=len(cleaned))
         data = result.data if len(cleaned) > 1 else {cleaned[0]: result.data}
         return ProviderResult(result.provider, result.endpoint, data, result.fetched_at, result.from_cache)
 
@@ -66,9 +66,18 @@ class TwelveDataClient(BaseProviderClient):
         if not 1 <= outputsize <= 5000:
             raise ValueError("outputsize doit être entre 1 et 5000")
         ttl = 60 if interval.endswith("min") else 3600
-        return await self._get(
-            "/time_series", {"symbol": symbol.upper(), "interval": interval, "outputsize": outputsize}, ttl=ttl
-        )
+        return await self._get("/time_series", self._ts_params(symbol, interval, outputsize), ttl=ttl)
+
+    @staticmethod
+    def _ts_params(symbol: str, interval: str, outputsize: int) -> dict[str, Any]:
+        return {"symbol": symbol.upper(), "interval": interval, "outputsize": outputsize}
+
+    def quotes_cached(self, symbols: list[str]) -> bool:
+        cleaned = sorted({s.strip().upper() for s in symbols if s.strip()})
+        return self.is_cached("/quote", {"symbol": ",".join(cleaned)})
+
+    def time_series_cached(self, symbol: str, interval: str = "1day", outputsize: int = 30) -> bool:
+        return self.is_cached("/time_series", self._ts_params(symbol, interval, outputsize))
 
     async def api_usage(self) -> ProviderResult:
         """Consommation du quota (coûte lui-même 1 crédit)."""

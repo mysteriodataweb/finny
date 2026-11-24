@@ -62,7 +62,11 @@ class ProviderResult:
 
 # --------------------------------------------------------------------------- limite de débit
 class RateLimiter:
-    """Fenêtre glissante : au plus `max_calls` appels sur `period` secondes."""
+    """Fenêtre glissante : au plus `max_calls` CRÉDITS sur `period` secondes.
+
+    Un appel coûte 1 crédit par défaut ; une requête groupée peut en coûter plusieurs
+    (Twelve Data : /quote avec 3 symboles = 3 crédits).
+    """
 
     def __init__(self, max_calls: int, period: float = 60.0, clock=time.monotonic):
         self.max_calls = max_calls
@@ -70,13 +74,32 @@ class RateLimiter:
         self._clock = clock
         self._calls: deque[float] = deque()
 
-    def acquire(self, provider: str) -> None:
-        now = self._clock()
+    def _purge(self, now: float) -> None:
         while self._calls and now - self._calls[0] >= self.period:
             self._calls.popleft()
-        if len(self._calls) >= self.max_calls:
-            raise RateLimitError(provider, self.period - (now - self._calls[0]))
-        self._calls.append(now)
+
+    def remaining(self) -> int:
+        """Crédits encore disponibles dans la fenêtre courante."""
+        self._purge(self._clock())
+        return max(0, self.max_calls - len(self._calls))
+
+    def retry_after(self, needed: int = 1) -> float:
+        """Secondes avant que `needed` crédits soient de nouveau disponibles (0 si déjà le cas)."""
+        now = self._clock()
+        self._purge(now)
+        excess = len(self._calls) + needed - self.max_calls
+        if excess <= 0:
+            return 0.0
+        return max(0.0, self.period - (now - self._calls[min(excess, len(self._calls)) - 1]))
+
+    def acquire(self, provider: str, cost: int = 1) -> None:
+        if cost > self.max_calls:
+            raise ValueError(f"Requête trop coûteuse ({cost} crédits, maximum {self.max_calls} par fenêtre).")
+        now = self._clock()
+        self._purge(now)
+        if len(self._calls) + cost > self.max_calls:
+            raise RateLimitError(provider, self.retry_after(cost))
+        self._calls.extend([now] * cost)
 
 
 # --------------------------------------------------------------------------- cache
@@ -144,15 +167,30 @@ class BaseProviderClient:
     def _check_payload(self, endpoint: str, payload: Any) -> None:
         """À surcharger : certains fournisseurs renvoient une erreur avec un HTTP 200."""
 
-    async def _get(self, endpoint: str, params: dict[str, Any], ttl: float,
-                   cache_empty: bool = True) -> ProviderResult:
+    @staticmethod
+    def _cache_key(endpoint: str, params: dict[str, Any]) -> str:
         clean = {k: v for k, v in params.items() if v is not None}
-        cache_key = f"{endpoint}?{sorted(clean.items())}"
+        return f"{endpoint}?{sorted(clean.items())}"
+
+    def is_cached(self, endpoint: str, params: dict[str, Any]) -> bool:
+        """Vrai si la requête serait servie par le cache (donc sans consommer de crédit)."""
+        return self._cache.get(self._cache_key(endpoint, params)) is not None
+
+    def remaining_credits(self) -> int:
+        return self._limiter.remaining()
+
+    def credits_retry_after(self, needed: int = 1) -> float:
+        return self._limiter.retry_after(needed)
+
+    async def _get(self, endpoint: str, params: dict[str, Any], ttl: float,
+                   cache_empty: bool = True, cost: int = 1) -> ProviderResult:
+        clean = {k: v for k, v in params.items() if v is not None}
+        cache_key = self._cache_key(endpoint, clean)
         cached = self._cache.get(cache_key)
         if cached is not None:
             return ProviderResult(cached.provider, cached.endpoint, cached.data, cached.fetched_at, from_cache=True)
 
-        self._limiter.acquire(self.name)
+        self._limiter.acquire(self.name, cost)
         try:
             response = await self._http.get(endpoint, params={**clean, self.key_param: self._api_key})
         except httpx.HTTPError as exc:

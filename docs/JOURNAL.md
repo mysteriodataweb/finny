@@ -267,3 +267,95 @@ Tests : 92 (LLM simulé pour la mécanique) + `scripts/check_agent.py` (vrai mod
   pour être relu**, jamais envoyé directement.
 
 Tests : 107 (service Groq simulé pour la mécanique ; essai réel ci-dessus).
+
+## 2026-11-24 — Phase 5c : détection des mouvements, calendrier des résultats, alertes
+
+Session de travail dans un environnement cloud **sans clés API** : tout est testé avec des réponses simulées
+(fixtures ayant la forme des vraies réponses) et une vraie base PostgreSQL 16 locale. **Aucun appel réel aux
+fournisseurs n'a pu être fait** : voir « À vérifier avec vos clés » ci-dessous.
+
+### Ce qui a été construit
+| Fichier | Rôle |
+|---|---|
+| `backend/app/services/analysis/movements.py` | **Détection déterministe en Python** (jamais par le LLM) : forte hausse/baisse, mouvement inhabituel (score z), changement de volatilité |
+| `backend/app/services/market_engine/engine.py` | `movement()`, `scan_movements()`, `earnings()`, `background_quotes_wait()` |
+| `backend/app/services/market_engine/schemas.py` | `MovementReport`, `MovementSignal`, `EarningsEvent` (chacun avec sa provenance) |
+| `backend/app/services/alerts.py` | Règle d'alerte pure (`evaluate`) + création / suppression / réarmement / vérification |
+| `backend/app/db/models.py` + `alembic/versions/2026_11_24_1000-5c1a7e2b9d40_market_alerts.py` | Nouvelle table `market_alerts` |
+| `backend/app/api/routes/intelligence.py` | `GET /api/intelligence/movements`, `GET /api/intelligence/earnings` |
+| `backend/app/api/routes/alerts.py` | `GET/POST /api/alerts`, `DELETE /api/alerts/{id}`, `POST /api/alerts/{id}/rearm`, `POST /api/alerts/check` |
+| `backend/app/services/ai/tools.py` | 2 nouveaux outils pour l'agent : `get_market_movements`, `get_earnings_calendar` |
+| `backend/app/services/market_data/base.py` | Le limiteur compte désormais des **crédits** (voir « Correction importante ») |
+| `frontend/src/components/intelligence/` | `MovementsList`, `EarningsList`, `AlertsPanel` (+ `ActiveAlertsCount`) |
+| `frontend/src/app/intelligence/page.tsx`, `frontend/src/app/page.tsx` | Cartes vides remplacées par les vraies données |
+
+### Comment fonctionne la détection (explication simple)
+On part des **clôtures journalières** (66 séances ≈ 3 mois, Twelve Data). On calcule les rendements journaliers
+(variation d'un jour à l'autre), puis trois tests :
+
+1. **Forte variation** : la dernière séance a bougé d'au moins ±3 %. Simple et lisible.
+2. **Mouvement inhabituel (score z)** : on compare la dernière variation à la « normale » de l'actif.
+   `z = (variation du jour − moyenne) / écart-type` calculés sur les séances **précédentes**.
+   Exemple : un ETF qui bouge habituellement de ±0,3 %/jour et prend +1,5 % → z ≈ 5 → inhabituel, même si
+   +1,5 % < 3 %. Pour Tesla, +1,5 % est banal (z faible). Seuil : |z| ≥ 2,5.
+3. **Changement de volatilité** : écart-type des 5 dernières séances ÷ écart-type des séances d'avant.
+   ≥ 1,8 → volatilité en hausse ; ≤ 0,5 → accalmie.
+
+Points de rigueur :
+- La période de référence **exclut** les séances analysées (sinon le jour testé « dilue » son propre score).
+- Moins de 20 rendements de référence → pas de score z ni de ratio (seul le seuil de ±3 % reste) : on le dit.
+- Si la dernière barre est la **séance en cours**, les signaux sont marqués « à confirmer à la clôture ».
+- Ces seuils sont des **conventions**, pas des vérités de marché ; ils sont affichés sous la liste.
+- Une forte variation isolée fait souvent aussi monter la volatilité sur 5 jours : les deux signaux peuvent
+  apparaître ensemble, c'est cohérent (ce sont deux mesures différentes du même événement).
+
+### Calendrier des résultats
+`FinnhubClient.earnings_calendar()` (déjà vérifié en réel en Phase 2b : clé `earningsCalendar`). Les noms des champs
+lus (`symbol`, `date`, `hour`, `year`, `quarter`, `epsEstimate`, `epsActual`, `revenueEstimate`, `revenueActual`)
+viennent de la **documentation officielle Finnhub** ; `check_providers.py` vérifie maintenant leur présence dans la
+vraie réponse. Une ligne sans symbole ou sans date est écartée ; une valeur non numérique devient `None`.
+Par défaut, seules les « grandes valeurs suivies » (`EARNINGS_SYMBOLS`) sont affichées ; le bouton « Toutes »
+montre tout le calendrier (le filtre ne coûte aucun appel).
+
+### Alertes
+- 4 conditions : cours ≥ seuil, cours ≤ seuil, hausse du jour ≥ X %, baisse du jour ≥ X %.
+- Une alerte ne se déclenche **que sur un cours observé « différé »** : jamais sur un cours périmé ou absent
+  (dans ce cas : « non évaluée », aucune décision). La valeur observée, le fournisseur et l'horodatage de marché
+  sont enregistrés (contrainte en base : une alerte « déclenchée » doit avoir son observation).
+- Une alerte déclenchée ne se redéclenche pas tant qu'on ne la « réarme » pas (évite les notifications en boucle).
+- Vérification : par le navigateur, toutes les 10 min tant qu'une page avec alertes est ouverte
+  (`POST /api/alerts/check`). **Pas encore de vérification en tâche de fond côté serveur** : Render gratuit
+  s'endort après 15 min ; ce sera traité avec Telegram (Phase 8).
+- Les alertes exigent la base (`DATABASE_URL`) ; sans elle, l'API répond 503 avec un message clair.
+- Pas d'authentification avant la Phase 9 : `user_id` est facultatif pour l'instant.
+
+### Correction importante : quota Twelve Data compté en crédits
+En vérifiant l'affichage, l'Overview affichait « Quota atteint » sur les indices : la détection (5 historiques)
+et les cotations se disputaient le quota. Deux causes :
+1. **Problème existant** : le limiteur comptait des *appels*, mais Twelve Data facture des *crédits*
+   (une cotation groupée SPY,QQQ,DIA = 3 crédits). Le limiteur sous-estimait donc la consommation.
+   → `RateLimiter.acquire(provider, cost)` ; `quotes()` coûte 1 crédit par symbole.
+2. Les tâches de fond (détection, vérification des alertes) passent maintenant **après** l'affichage :
+   elles laissent toujours **4 crédits de réserve** (3 pour les indices + 1 pour le graphique). Ce qui ne peut pas
+   être fait est marqué « reporté » (`deferred: true`), jamais inventé, et le navigateur réessaie après ~75 s.
+   Les données en cache (1 h pour l'historique) ne coûtent rien et ne sont jamais reportées.
+   Conséquence : au plus **3 symboles distincts** dans les alertes actives (3 + 4 = 7 crédits/min).
+
+### Vérifications effectuées dans cette session
+- 132 tests backend (dont 38 nouveaux), 13 ignorés (ceux qui exigent Neon).
+- Migration appliquée sur un **vrai PostgreSQL 16** (SQL généré par Alembic), retour arrière testé, et
+  comparaison modèles ↔ base : **aucune différence**.
+- Service d'alertes exécuté sur ce PostgreSQL : création, déclenchement, contrainte refusant une alerte
+  « déclenchée » sans observation.
+- Frontend : `npm run lint` et `npm run build` OK ; captures d'écran (bureau et mobile 390 px, pas de défilement
+  horizontal) avec un backend de test alimenté par des fixtures (scratchpad, non versionné).
+
+### À vérifier avec vos clés (non fait ici : pas de clés dans l'environnement cloud)
+```powershell
+cd backend
+.venv\Scripts\python scripts\check_providers.py   # vérifie aussi les champs du calendrier des résultats
+.venv\Scripts\alembic upgrade head                # crée la table market_alerts sur Neon
+.venv\Scripts\uvicorn app.main:app --reload       # puis ouvrir http://localhost:8000/docs
+```
+Puis, dans `/docs` : `GET /api/intelligence/movements`, `GET /api/intelligence/earnings`, créer une alerte avec
+`POST /api/alerts` et lancer `POST /api/alerts/check`.

@@ -2,9 +2,10 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 
 from fastapi import HTTPException, Request
+from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.services.market_data import AccessDeniedError, ProviderError, RateLimitError
@@ -46,3 +47,24 @@ def persist_in_background(save: Callable, *args) -> None:
         logger.info("%s : %s ligne(s) enregistrée(s)", save.__name__, count)
     except Exception:  # noqa: BLE001 — on journalise et on continue : l'affichage ne dépend pas de la base
         logger.exception("Échec de l'enregistrement en base (%s)", save.__name__)
+
+
+def get_db() -> Iterator[Session]:
+    """Session de base pour les fonctionnalités qui EXIGENT la base (alertes).
+
+    Sans DATABASE_URL : 503 explicite plutôt qu'une fonctionnalité qui ferait semblant de marcher.
+    Transaction validée à la fin de la requête si aucune erreur, annulée sinon.
+    """
+    if get_settings().database_url is None:
+        raise HTTPException(503, detail="Base de données non configurée (DATABASE_URL) : alertes indisponibles.")
+    from app.db.session import _session_factory
+
+    session = _session_factory()()
+    try:
+        yield session
+        session.commit()
+    except Exception:
+        session.rollback()
+        raise
+    finally:
+        session.close()

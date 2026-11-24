@@ -88,3 +88,45 @@ class IndicatorValue(BaseModel):
     previous_value: float | None = None
     previous_date: date | None = None
     provenance: Provenance
+
+
+# --------------------------------------------------------------------------- intelligence (Phase 5c)
+class MovementSignal(BaseModel):
+    kind: str          # large_gain, large_loss, unusual_move, volatility_spike, volatility_drop
+    severity: str      # medium | high
+    message: str       # description factuelle, chiffres calculés en Python
+
+
+class MovementReport(BaseModel):
+    """Résultat de la détection pour un symbole. Aucun signal n'est inventé si les données manquent."""
+    symbol: str
+    tracks_index: str | None = None
+    currency: str | None = None
+    available: bool                        # False : historique indisponible (quota, symbole inconnu…)
+    deferred: bool = False                 # True : analyse volontairement reportée (réserve de quota), réessayer
+    last_close: float | None = None
+    last_date: date | None = None
+    last_bar_provisional: bool = False     # séance en cours : signaux à confirmer à la clôture
+    last_change_pct: float | None = None
+    zscore: float | None = None
+    recent_volatility_pct: float | None = None
+    reference_volatility_pct: float | None = None
+    volatility_ratio: float | None = None
+    bars: int = 0
+    signals: list[MovementSignal] = Field(default_factory=list)
+    note: str | None = None
+    provenance: Provenance
+
+
+class EarningsEvent(BaseModel):
+    """Publication de résultats (Finnhub /calendar/earnings). Estimations ≠ résultats publiés."""
+    symbol: str
+    date: date
+    hour: str | None = None                # bmo (avant ouverture), amc (après clôture), dmh (pendant la séance)
+    year: int | None = None
+    quarter: int | None = None
+    eps_estimate: float | None = None
+    eps_actual: float | None = None        # None tant que les résultats ne sont pas publiés
+    revenue_estimate: float | None = None
+    revenue_actual: float | None = None
+    provenance: Provenance

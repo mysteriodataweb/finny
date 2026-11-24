@@ -113,3 +113,23 @@
 ### ⚠️ Prioritaire
 Libérer de l'espace sur C: (au moins 10 Go) : Paramètres → Système → Stockage → Fichiers temporaires,
 puis « Nettoyage de disque » → « Nettoyer les fichiers système » (mises à jour Windows : 2,3 Go).
+
+## Phase 5c — 2026-11-24
+
+| Problème | Explication | Solution |
+|---|---|---|
+| Overview : « Quota atteint » sur les indices après l'ajout de la détection | Le limiteur comptait les **appels** et non les **crédits** Twelve Data (cotation groupée de 3 symboles = 3 crédits) ; la détection consommait le quota restant | Limiteur en crédits + réserve de 4 crédits pour l'affichage ; analyses reportées (`deferred`) puis réessayées automatiquement |
+| « Aucun mouvement inhabituel sur 5 actifs » alors qu'aucun n'avait été analysé | La vue compacte ne distinguait pas « analysé sans signal » de « pas encore analysé » | Le message ne cite que les actifs réellement analysés ; les autres sont listés « pas encore analysés » |
+| Report affiché en rouge comme une erreur | Un report volontaire n'est pas une panne | Champ `deferred` côté API, affichage neutre « En attente » |
+| Formulaire d'alerte qui débordait de la carte | Champs avec une largeur minimale intrinsèque dans une colonne étroite | Grille 2 colonnes, `w-full min-w-0` |
+| Tests d'alertes : `NOT NULL constraint failed: market_alerts.id` (SQLite) | SQLite n'auto-incrémente que `INTEGER`, pas `BIGINT` | `BigInteger().with_variant(Integer, "sqlite")` sur cette table : PostgreSQL reste en `BIGINT` (vérifié : aucune différence modèles ↔ base) |
+
+### Améliorations proposées
+- **Quota journalier Twelve Data (800 crédits/jour) non suivi** : le limiteur ne gère que la minute. Les cartes
+  d'indices de l'Overview rafraîchies toutes les 60 s coûtent 3 crédits/min tant que la page est ouverte
+  (≈ 180/h) : une page laissée ouverte une demi-journée peut épuiser le quota du jour. Pistes : rafraîchir les
+  indices toutes les 5 min marché fermé, ou ajouter un compteur journalier côté backend.
+- Vérifier les alertes **côté serveur** (tâche planifiée) plutôt que depuis le navigateur ; à faire avec Telegram
+  (Phase 8). Render gratuit s'endort : prévoir un service de réveil gratuit ou un cron externe.
+- Relier une alerte aux **actualités** de l'entreprise au moment du déclenchement (contexte pour l'Analyste IA).
+- Les seuils de détection (3 %, z 2,5, ×1,8) pourraient devenir réglables dans Settings.

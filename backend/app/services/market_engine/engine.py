@@ -23,7 +23,20 @@ from app.services.market_data import (
 )
 from app.services.market_data.base import ProviderResult
 
-from .schemas import Bar, Freshness, History, IndicatorValue, NewsItem, Provenance, Quote
+from app.services.analysis.movements import DEFAULT_THRESHOLDS, Thresholds, analyze_movements
+
+from .schemas import (
+    Bar,
+    EarningsEvent,
+    Freshness,
+    History,
+    IndicatorValue,
+    MovementReport,
+    MovementSignal,
+    NewsItem,
+    Provenance,
+    Quote,
+)
 
 logger = logging.getLogger("finny.engine")
 
@@ -32,6 +45,14 @@ STALE_AFTER_DAYS = 5
 # Marché ouvert mais dernière cotation plus vieille que ce délai : donnée périmée.
 STALE_INTRADAY = timedelta(minutes=30)
 MAX_QUOTE_SYMBOLS = 5  # protège le quota Twelve Data (8 crédits/min sur le plan gratuit)
+# Détection des mouvements : 66 séances (≈ 3 mois) — même taille que la période « 3m » de l'agent,
+# donc même entrée de cache Twelve Data (1 h) : pas de crédit consommé deux fois.
+MOVEMENT_BARS = 66
+MAX_MOVEMENT_SYMBOLS = 8
+# Crédits Twelve Data laissés libres par les tâches de fond (détection, vérification des alertes) pour
+# l'affichage demandé par l'utilisateur (cotations des 3 indices : 3 crédits, graphique : 1).
+BACKGROUND_CREDIT_RESERVE = 4
+HOUR_LABELS = {"bmo", "amc", "dmh"}
 # Heure de clôture des marchés actions américains (heure locale de la place). Simplification documentée :
 # ne tient pas compte des demi-séances (veilles de fêtes).
 US_CLOSE_HOUR = 16
@@ -179,6 +200,10 @@ class MarketDataEngine:
         self.fred = fred
         self._now = clock
 
+    def now(self) -> datetime:
+        """Horloge du moteur (UTC) ; remplaçable dans les tests."""
+        return self._now()
+
     async def aclose(self) -> None:
         for client in (self.twelvedata, self.finnhub, self.fred):
             if client is not None:
@@ -297,3 +322,103 @@ class MarketDataEngine:
                     provenance=Provenance(source="fred", retrieved_at=self._now(),
                                           freshness=Freshness.UNAVAILABLE, note=exc.message)))
         return out
+
+    # ---------------------------------------------------------------- intelligence (Phase 5c)
+    async def movement(self, symbol: str, thresholds: Thresholds = DEFAULT_THRESHOLDS) -> MovementReport:
+        """Détection pour UN symbole. Erreur fournisseur -> rapport « indisponible », jamais de signal inventé."""
+        symbol = symbol.upper()
+        tracks = INDEX_PROXIES.get(symbol, {}).get("index")
+        try:
+            history = await self.history(symbol, "1day", MOVEMENT_BARS)
+        except ProviderError as exc:
+            return MovementReport(symbol=symbol, tracks_index=tracks, available=False, note=exc.message,
+                                  provenance=Provenance(source=exc.provider, retrieved_at=self._now(),
+                                                        freshness=Freshness.UNAVAILABLE, note=exc.message))
+        bars = history.bars
+        analysis = analyze_movements([b.close for b in bars], thresholds)
+        notes = [n for n in (analysis.note, history.provenance.note) if n]
+        if history.last_bar_provisional and analysis.signals:
+            notes.append("Signaux calculés sur un cours provisoire (séance en cours) : à confirmer à la clôture.")
+        return MovementReport(
+            symbol=symbol, tracks_index=tracks, currency=history.currency, available=bool(bars),
+            last_close=bars[-1].close if bars else None, last_date=bars[-1].time.date() if bars else None,
+            last_bar_provisional=history.last_bar_provisional, last_change_pct=analysis.last_change_pct,
+            zscore=analysis.zscore, recent_volatility_pct=analysis.recent_volatility_pct,
+            reference_volatility_pct=analysis.reference_volatility_pct, volatility_ratio=analysis.volatility_ratio,
+            bars=analysis.bars,
+            signals=[MovementSignal(kind=sig.kind.value, severity=sig.severity, message=sig.message)
+                     for sig in analysis.signals],
+            note=" ".join(notes) or None, provenance=history.provenance,
+        )
+
+    async def scan_movements(self, symbols: list[str],
+                             thresholds: Thresholds = DEFAULT_THRESHOLDS) -> list[MovementReport]:
+        """Analyse une courte liste de symboles (1 crédit Twelve Data par symbole hors cache).
+
+        Séquentiel volontairement : si le quota est atteint, les symboles suivants sont marqués
+        « indisponibles » (avec le délai d'attente) au lieu de faire échouer toute la réponse.
+        Tri : symboles avec signaux d'abord, puis par ampleur de la dernière variation.
+        """
+        self._require(self.twelvedata, "Twelve Data")
+        wanted = list(dict.fromkeys(s.upper() for s in symbols if s))
+        if not wanted:
+            raise ValueError("Aucun symbole demandé.")
+        if len(wanted) > MAX_MOVEMENT_SYMBOLS:
+            raise ValueError(f"Au plus {MAX_MOVEMENT_SYMBOLS} symboles surveillés (quota du plan gratuit).")
+        td = self.twelvedata
+        reports: list[MovementReport] = []
+        for symbol in wanted:
+            if (not td.time_series_cached(symbol, "1day", MOVEMENT_BARS)
+                    and td.remaining_credits() <= BACKGROUND_CREDIT_RESERVE):
+                wait = max(td.credits_retry_after(BACKGROUND_CREDIT_RESERVE + 1), 1)
+                note = (f"Analyse reportée pour préserver le quota Twelve Data (crédits réservés à l'affichage) : "
+                        f"réessayer dans {wait:.0f} s.")
+                reports.append(MovementReport(
+                    symbol=symbol, tracks_index=INDEX_PROXIES.get(symbol, {}).get("index"), available=False,
+                    deferred=True, note=note, provenance=Provenance(source="twelvedata", retrieved_at=self._now(),
+                                                     freshness=Freshness.UNAVAILABLE, note=note)))
+                continue
+            reports.append(await self.movement(symbol, thresholds))
+        reports.sort(key=lambda r: (not r.signals, -abs(r.last_change_pct or 0)))
+        return reports
+
+    def background_quotes_wait(self, symbols: list[str]) -> float:
+        """0 si une tâche de fond peut demander ces cotations sans entamer la réserve ; sinon délai conseillé (s)."""
+        td = self._require(self.twelvedata, "Twelve Data")
+        cost = len({s.upper() for s in symbols})
+        if td.quotes_cached(symbols) or td.remaining_credits() - cost >= BACKGROUND_CREDIT_RESERVE:
+            return 0.0
+        return max(td.credits_retry_after(cost + BACKGROUND_CREDIT_RESERVE), 1.0)
+
+    async def earnings(self, start: date, end: date, symbols: list[str] | None = None,
+                       limit: int = 50) -> list[EarningsEvent]:
+        """Calendrier des résultats (Finnhub). `symbols` : filtre facultatif (sinon toutes les sociétés)."""
+        fh = self._require(self.finnhub, "Finnhub")
+        result = await fh.earnings_calendar(start, end)
+        raw_items = result.data.get("earningsCalendar", []) if isinstance(result.data, dict) else []
+        wanted = {s.upper() for s in symbols} if symbols else None
+        events: list[EarningsEvent] = []
+        for raw in raw_items if isinstance(raw_items, list) else []:
+            if not isinstance(raw, dict):
+                continue
+            symbol = str(raw.get("symbol") or "").strip().upper()
+            day = parse_day(raw.get("date"))
+            if not symbol or day is None:
+                continue  # sans symbole ni date : événement inexploitable
+            if wanted is not None and symbol not in wanted:
+                continue
+            hour = str(raw.get("hour") or "").strip().lower()
+            year, quarter = to_float(raw.get("year")), to_float(raw.get("quarter"))
+            events.append(EarningsEvent(
+                symbol=symbol, date=day, hour=hour if hour in HOUR_LABELS else None,
+                year=int(year) if year else None, quarter=int(quarter) if quarter else None,
+                eps_estimate=to_float(raw.get("epsEstimate")), eps_actual=to_float(raw.get("epsActual")),
+                revenue_estimate=to_float(raw.get("revenueEstimate")),
+                revenue_actual=to_float(raw.get("revenueActual")),
+                provenance=Provenance(
+                    source=result.provider, retrieved_at=result.fetched_at, from_cache=result.from_cache,
+                    freshness=Freshness.DELAYED,
+                    note="Date annoncée par Finnhub ; elle peut être modifiée par l'entreprise."),
+            ))
+        events.sort(key=lambda e: (e.date, e.symbol))
+        return events[:limit]

@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { Bell, Brain, FileText, LineChart } from "lucide-react";
+import { Brain, FileText } from "lucide-react";
 import { ApiStatus } from "@/components/ApiStatus";
+import { ActiveAlertsCount, AlertsPanel } from "@/components/intelligence/AlertsPanel";
+import { MovementsList } from "@/components/intelligence/MovementsList";
 import { EconomyGrid } from "@/components/market/EconomyGrid";
 import { IndexCards } from "@/components/market/IndexCards";
 import { NewsList } from "@/components/market/NewsList";
@@ -52,8 +54,10 @@ export default function Overview() {
             <p className="mt-1 text-xs text-muted">Capital initial du portefeuille virtuel (Phase 6)</p>
           </div>
           <div className="rounded-2xl bg-surface p-4">
-            <p className="text-3xl font-bold">0</p>
-            <p className="mt-1 text-xs text-muted">Alerte active (Phase 5)</p>
+            <p className="text-3xl font-bold">
+              <ActiveAlertsCount />
+            </p>
+            <p className="mt-1 text-xs text-muted">Alerte(s) active(s)</p>
           </div>
         </div>
 
@@ -82,19 +86,13 @@ export default function Overview() {
           </Link>
         </section>
 
-        <Card title="Mouvements du marché">
-          <EmptyState
-            icon={LineChart}
-            title="Détection des mouvements à venir"
-            text="Hausses, baisses et mouvements inhabituels seront détectés à partir des cours réels."
-            phase="5"
-            compact
-          />
+        <Card title="Mouvements du marché" action={<Link href="/intelligence" className="text-xs text-accent hover:underline">Détails</Link>}>
+          <MovementsList onlySignals />
         </Card>
 
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2">
-          <Card title="Alertes récentes">
-            <EmptyState icon={Bell} title="Aucune alerte" text="Alertes configurables sur les mouvements de prix." phase="5" compact />
+          <Card title="Alertes récentes" action={<Link href="/intelligence" className="text-xs text-accent hover:underline">Gérer</Link>}>
+            <AlertsPanel compact />
           </Card>
           <Card title="Rapport du jour">
             <EmptyState icon={FileText} title="Pas encore de rapport" text="Rapport quotidien à 20 h (Maroc)." phase="9" compact />

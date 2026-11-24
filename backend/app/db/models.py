@@ -23,6 +23,7 @@ from sqlalchemy import (
     Enum,
     ForeignKey,
     Index,
+    Integer,
     MetaData,
     Numeric,
     String,
@@ -113,6 +114,19 @@ class ReportStatus(str, enum.Enum):
     PUBLISHED = "published"
     SENT = "sent"      # envoyé sur Telegram
     FAILED = "failed"
+
+
+class AlertCondition(str, enum.Enum):
+    PRICE_ABOVE = "price_above"            # cours ≥ seuil
+    PRICE_BELOW = "price_below"            # cours ≤ seuil
+    CHANGE_PCT_UP = "change_pct_up"        # variation du jour ≥ +seuil %
+    CHANGE_PCT_DOWN = "change_pct_down"    # variation du jour ≤ −seuil %
+
+
+class AlertStatus(str, enum.Enum):
+    ACTIVE = "active"        # surveillée
+    TRIGGERED = "triggered"  # condition remplie par un cours observé (ne se redéclenche pas avant réarmement)
+    DISABLED = "disabled"
 
 
 # --------------------------------------------------------------------------- mixins
@@ -469,3 +483,40 @@ class DailyReport(Base):
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     __table_args__ = (UniqueConstraint("user_id", "report_date"),)
+
+
+# --------------------------------------------------------------------------- alertes (Phase 5c)
+class MarketAlert(Base):
+    """Alerte de marché configurable. Elle ne se déclenche que sur un cours RÉELLEMENT observé,
+    dont la provenance est conservée (fournisseur, horodatage de marché)."""
+
+    __tablename__ = "market_alerts"
+
+    # BIGINT sur PostgreSQL ; INTEGER sur SQLite (tests) car SQLite n'auto-incrémente que INTEGER.
+    id: Mapped[int] = mapped_column(BigInteger().with_variant(Integer, "sqlite"), primary_key=True)
+    # Facultatif tant que l'authentification n'existe pas (Phase 9).
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    symbol: Mapped[str] = mapped_column(String(32))
+    condition: Mapped[AlertCondition] = mapped_column(str_enum(AlertCondition, "alert_condition"))
+    threshold: Mapped[Decimal] = mapped_column(MONEY)  # prix (USD…) ou pourcentage selon la condition
+    status: Mapped[AlertStatus] = mapped_column(
+        str_enum(AlertStatus, "alert_status"), default=AlertStatus.ACTIVE, server_default="active"
+    )
+    note: Mapped[str | None] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    last_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    triggered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Valeur observée (cours ou variation %) qui a déclenché l'alerte, et sa provenance.
+    triggered_value: Mapped[Decimal | None] = mapped_column(MONEY)
+    triggered_source: Mapped[str | None] = mapped_column(String(32))
+    triggered_market_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        Index("ix_market_alerts_status", "status"),
+        CheckConstraint("threshold > 0", name="threshold_positive"),
+        CheckConstraint(
+            "status <> 'triggered' OR (triggered_at IS NOT NULL AND triggered_value IS NOT NULL "
+            "AND triggered_source IS NOT NULL)",
+            name="triggered_has_observation",
+        ),
+    )
