@@ -93,9 +93,7 @@ def require_auth(request: Request) -> None:
 
     policy = policy_from_settings()
     if not policy.required:
-        return  # développement local sans mot de passe
-    if not policy.enabled:
-        raise HTTPException(503, detail="Authentification non configurée sur le serveur (FINNY_ACCESS_PASSWORD).")
+        return  # aucun mot de passe configuré : API ouverte (authentification facultative pour l'instant)
     header = request.headers.get("authorization", "")
     token = header[7:].strip() if header.lower().startswith("bearer ") else None
     if not policy.verify(token):

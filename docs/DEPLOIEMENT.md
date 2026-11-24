@@ -5,8 +5,9 @@ Telegram (bot). Je n'ai **pas** accès à vos comptes : les étapes ci-dessous s
 
 ## 0. Avant de commencer
 - Fusionner la branche de travail dans `main` (Render redéploie automatiquement à chaque push sur `main`).
-- ⚠️ Dès le déploiement avec `APP_ENV=production`, **l'API exige une connexion**. Sans `FINNY_ACCESS_PASSWORD`, elle
-  reste **fermée** (réponses 503) : c'est voulu, pour ne jamais être ouverte par erreur.
+- Authentification **facultative pour l'instant** (décision du 2026-11-24) : sans `FINNY_ACCESS_PASSWORD`, l'API et
+  le site restent **ouverts** (un avertissement apparaît dans les journaux Render). À activer avant de diffuser
+  l'adresse du site : voir l'étape 2 bis.
 
 ## 1. Base Neon : appliquer les migrations
 Depuis votre PC (le `.env` contient `DATABASE_URL`) :
@@ -33,18 +34,27 @@ Le `alembic upgrade head` du build applique automatiquement les futures migratio
 | Variable | Valeur |
 |---|---|
 | `APP_ENV` | `production` |
-| `FINNY_ACCESS_PASSWORD` | votre mot de passe (long) |
-| `FINNY_SECRET_KEY` | 48 caractères aléatoires : `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
 | `TWELVEDATA_API_KEY`, `FINNHUB_API_KEY`, `FRED_API_KEY` | clés des fournisseurs (Finnhub : **régénérée**, voir ETAT_DU_PROJET) |
 | `DATABASE_URL` | URL Neon |
 | `GROQ_API_KEY` | clé Groq (chat, Whisper, rédaction du rapport) |
 | `GEMINI_API_KEY`, `GEMINI_TTS_MODEL`, `GEMINI_TTS_VOICE` | après vérification avec `scripts/check_tts.py` |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_ALLOWED_CHAT_IDS` | voir étape 4 |
-| `REPORTS_CRON_SECRET` | 32+ caractères aléatoires (même commande que ci-dessus) |
+| `REPORTS_CRON_SECRET` | 32+ caractères aléatoires : `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
 | `FRONTEND_ORIGINS` | facultatif : déjà `http://localhost:3000,https://finny-alpha.vercel.app` par défaut |
 
 Vérification : `https://<backend>.onrender.com/health` doit répondre `{"status": "ok", …}` avec la liste des services
-configurés ; `https://<backend>.onrender.com/api/market/overview` doit répondre **401** (protégé).
+configurés.
+
+## 2 bis. Activer l'authentification (plus tard, avant de partager l'adresse du site)
+Ajouter sur Render (Environment) :
+
+| Variable | Valeur |
+|---|---|
+| `FINNY_ACCESS_PASSWORD` | votre mot de passe (long) |
+| `FINNY_SECRET_KEY` | 48 caractères aléatoires : `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
+
+Aucun changement de code : après le redémarrage, `/api/market/overview` répond **401** sans connexion et le site
+affiche l'écran **Connexion à Finny**.
 
 ## 3. Frontend sur Vercel
 Variable `NEXT_PUBLIC_API_URL` = URL Render (déjà en place). Puis :
@@ -52,8 +62,9 @@ Variable `NEXT_PUBLIC_API_URL` = URL Render (déjà en place). Puis :
 cd frontend
 vercel deploy --prod
 ```
-(ou, mieux, relier le projet Vercel au dépôt GitHub avec Root Directory = `frontend`). Ouvrir le site : l'écran
-**Connexion à Finny** doit apparaître ; saisir `FINNY_ACCESS_PASSWORD`.
+(ou, mieux, relier le projet Vercel au dépôt GitHub avec Root Directory = `frontend`). Ouvrir le site : sans
+authentification activée, le dashboard s'affiche directement ; une fois l'étape 2 bis faite, l'écran
+**Connexion à Finny** apparaît.
 
 ## 4. Bot Telegram
 1. Telegram → **@BotFather** → `/newbot` → copier le jeton dans `TELEGRAM_BOT_TOKEN` (Render et `.env` local).
@@ -90,8 +101,9 @@ jour : les appels en trop répondent `skipped`. Les tâches planifiées GitHub p
   « page officielle » répondent « non configuré » ; l'agent fonctionne sans.
 
 ## 7. Vérification finale (liste)
-- [ ] `/health` OK, routes privées en 401 sans connexion
-- [ ] Connexion sur le site, Overview avec indices, mouvements, portefeuille
+- [ ] `/health` OK
+- [ ] Overview avec indices, mouvements, portefeuille
+- [ ] (plus tard) authentification activée : routes privées en 401 sans connexion, connexion sur le site
 - [ ] Un ordre virtuel au marché **pendant la séance** de Wall Street (14 h 30 – 21 h au Maroc en ce moment)
 - [ ] Un backtest, une recherche + ajout à la watchlist
 - [ ] Telegram : `/start`, `/market`, message vocal, réponse vocale

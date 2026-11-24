@@ -126,6 +126,11 @@ async def close_state(state) -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    from app.services.auth import policy_from_settings
+
+    if policy_from_settings().open_in_production:
+        logging.getLogger("finny").warning(
+            "API OUVERTE en production : FINNY_ACCESS_PASSWORD n'est pas configuré (authentification désactivée).")
     build_state(app.state)
     yield
     await close_state(app.state)
