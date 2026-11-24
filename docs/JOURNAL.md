@@ -467,3 +467,48 @@ Les sites `ai.google.dev`, `core.telegram.org`, `twelvedata.com` et `finnhub.io`
 environnement. Plutôt que d'écrire des endpoints de mémoire, j'ai lu le code des **SDK officiels** publiés sur PyPI :
 `google-genai` 3.6.1 (Google), `finnhub-python` 2.4.30, `twelvedata` 1.4.0, et `python-telegram-bot` 22.8 (dont les
 docstrings reprennent la documentation de la Bot API). Les points vérifiés sont cités dans chaque phase.
+
+## 2026-11-24 — Phase 6c : backtesting historique
+
+| Fichier | Rôle |
+|---|---|
+| `backend/app/services/backtest/engine.py` | Stratégies et métriques **pures** (aucun réseau) |
+| `backend/app/services/backtest/service.py` | Historique réel (moteur → Twelve Data), référence SPY, notes et limites |
+| `backend/app/api/routes/backtest.py` | `POST /api/backtest` |
+| `frontend/src/components/backtest/BacktestView.tsx` | Formulaire, tableau comparatif, courbe base 100, opérations, limites |
+| `frontend/src/components/charts/ComparisonChart.tsx` | Graphique commun (portefeuille vs SPY, stratégie vs SPY) |
+
+### Stratégies
+| Stratégie | Règle |
+|---|---|
+| Acheter et conserver | Tout investir à l'ouverture du premier jour |
+| Croisement de moyennes mobiles | Moyenne courte > longue → acheter ; < → vendre (tout ou rien, sans levier) |
+| Investissement mensuel (DCA) | Capital versé en parts égales le premier jour de bourse de chaque mois |
+
+### Pas de biais d'anticipation (explication)
+Le biais d'anticipation consiste à utiliser, sans le vouloir, une information qu'on n'aurait pas eue à l'époque
+(ex. décider avec la clôture d'un jour ET acheter à ce même cours). Ici :
+1. le signal du jour t est calculé avec les clôtures **jusqu'à t inclus** (`sma(values, window, end)` n'utilise jamais
+   d'indice > t) ;
+2. l'ordre est exécuté à l'**ouverture de t+1** ;
+3. un test « de propriété » le prouve : on remplace tout le futur à partir d'un jour donné par des prix différents,
+   et les décisions **antérieures** restent strictement identiques (`test_no_look_ahead_future_changes_do_not_change_past_decisions`).
+
+La barre de la séance en cours (provisoire) est exclue. Les moyennes mobiles disposent d'un historique de
+« préchauffage » avant le début de la période, qui ne sert jamais à trader.
+
+### Métriques
+Rendement total, rendement annualisé (CAGR, non calculé pour le DCA car les versements sont étalés), pire baisse
+depuis un sommet (drawdown), volatilité annualisée (écart-type journalier × √252), ratio de Sharpe avec un taux sans
+risque de 0 % (indiqué), nombre d'opérations, frais, temps investi. Référence : SPY acheté et conservé sur les
+**mêmes dates** (jointure par date, aucune date inventée).
+
+### Limites affichées à l'utilisateur
+Dividendes non comptés ; ajustement des fractionnements non vérifié pour le plan gratuit — une variation d'un jour
+supérieure à +80 % ou inférieure à −45 % est **signalée** comme fractionnement possible (jamais corrigée en silence) ;
+exécution simulée ; performances passées ≠ futures.
+
+Vérifié dans le SDK officiel `twelvedata` : `/time_series` accepte aussi `start_date` et `end_date`. Je ne les utilise pas
+encore : les périodes sont exprimées en nombre de séances (`outputsize`, déjà vérifié en réel en Phase 2b).
+
+Tests : `tests/test_backtest.py` (10 tests, séries construites à la main).
