@@ -31,6 +31,10 @@ Tout ce qui a été développé depuis la Phase 5c l'a été **sans clés API** 
 Gemini et Telegram ont été simulés dans les tests, la base testée sur un PostgreSQL 16 local. Les scripts `check_*.py`
 servent à valider le comportement réel avec vos clés.
 
+## Ajouts après la Phase 9
+- **Cours Financial Learning** (2026-11-27) : 15 chapitres du débutant à l'avancé, quiz, progression
+  (`frontend/content/learning/`, détails dans JOURNAL).
+
 ## Actions manuelles en attente (dans l'ordre)
 1. **Régénérer la clé Finnhub** (apparue dans un journal local en Phase 3), puis la mettre dans `.env` et sur Render.
 2. `cd backend` puis `.venv\Scripts\alembic upgrade head` (tables et colonnes des Phases 5c et 6a sur Neon).

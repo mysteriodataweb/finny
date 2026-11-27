@@ -1,4 +1,5 @@
 import { ChatPanel } from "@/components/chat/ChatPanel";
+import { LearningCatalog } from "@/components/learning/LearningCatalog";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getNavItem } from "@/lib/nav";
@@ -18,9 +19,14 @@ export default function LearningPage() {
   return (
     <>
       <PageHeader item={{ ...getNavItem("/learning"), phase: "—" }} />
-      <Card title="Posez votre question">
-        <ChatPanel suggestions={SUGGESTIONS} placeholder="Bourse, ETF, obligations, dividendes, risques… (français ou anglais)" />
-      </Card>
+      <div className="flex flex-col gap-6">
+        <Card title="Parcours de cours : du débutant à l'avancé">
+          <LearningCatalog />
+        </Card>
+        <Card title="Posez votre question">
+          <ChatPanel suggestions={SUGGESTIONS} placeholder="Bourse, ETF, obligations, dividendes, risques… (français ou anglais)" />
+        </Card>
+      </div>
     </>
   );
 }
