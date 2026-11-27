@@ -661,3 +661,45 @@ Si `alembic upgrade head` a été lancé depuis une copie locale **pas encore mi
 connaît pas les nouvelles migrations et ne fait rien. Vérifier : `git pull`, puis `.venv\Scripts\alembic current`
 doit afficher `6a3d1f0c7b21 (head)` ; sinon `.venv\Scripts\alembic upgrade head`. Vérifier aussi que `DATABASE_URL`
 du `.env` local est la même base (même branche Neon) que celle de Render.
+
+## 2026-11-27 — Financial Learning : parcours de cours du débutant à l'avancé
+
+Demande : des cours déjà disponibles sur les différents chapitres de la bourse, très accessibles.
+
+| Fichier | Rôle |
+|---|---|
+| `frontend/content/learning/*.md` | **15 chapitres** rédigés en Markdown (faciles à relire et à modifier) |
+| `frontend/src/lib/learning.ts` | Index : niveau, titre, durée, résumé, quiz (3 questions avec explications), questions suggérées à Finny |
+| `frontend/src/app/learning/page.tsx` | Catalogue par niveau + progression, puis l'assistant |
+| `frontend/src/app/learning/[slug]/page.tsx` | Page de chapitre, générée au build (15 pages statiques) |
+| `frontend/src/components/learning/` | Catalogue, quiz interactif, progression (mémorisée dans le navigateur) |
+| `frontend/src/app/not-found.tsx` | Page « introuvable » en français pour tout le site |
+
+### Le parcours (thèmes du doc 3 §F)
+- **Débutant** : la bourse ; les actions ; les indices et les ETF ; les obligations ; les dividendes ; lire une cotation et
+  passer un ordre.
+- **Intermédiaire** : rendement et risque ; indicateurs économiques ; analyse fondamentale ; lire l'actualité avec recul ;
+  stratégies de base.
+- **Avancé** : analyse technique ; gestion des risques ; mesurer une performance (et les biais des backtests) ;
+  psychologie de l'investisseur.
+
+Chaque chapitre suit le même plan : l'essentiel en une phrase, une image de la vie courante, un **exemple aux chiffres
+fictifs** (toujours signalé), les mots à retenir, les pièges à éviter, « Pratiquer avec Finny » (renvoi vers le
+simulateur, le backtesting, les indicateurs…), puis un quiz et des questions suggérées à l'assistant.
+
+### Règles de rédaction
+- Contenu **pédagogique général** : aucun cours de bourse ni chiffre de marché réel ; les exemples sont fictifs et
+  arrondis ; les calculs des exemples et des quiz ont été revérifiés.
+- Prudence sur les affirmations : « cause possible », « souvent », « pas systématiquement » (ex. courbe des taux
+  inversée) ; aucune promesse de rendement ; pas de conseil fiscal.
+- Les limites de Finny sont rappelées là où elles comptent (cours différés, ETF au lieu des indices, dividendes non
+  inclus dans le simulateur et le backtesting).
+
+### Points techniques
+- Next.js 16 en mode `cacheComponents` : `dynamicParams` est refusé, et lire un fichier pendant la génération est
+  considéré comme une donnée non mise en cache. Solution trouvée dans la documentation locale de Next.js :
+  directive `"use cache"` sur la fonction qui lit le chapitre. Une adresse inconnue affiche la page « introuvable ».
+- Progression : `localStorage` du navigateur (simple confort ; rien n'est envoyé au serveur).
+
+Vérifié : lint, types, build (15 pages de chapitre générées), parcours dans le navigateur (quiz, progression,
+navigation entre chapitres, mobile 390 px sans défilement horizontal).

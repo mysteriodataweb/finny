@@ -85,3 +85,9 @@ body {
 .finny-markdown th, .finny-markdown td { border: 1px solid var(--border); padding: 0.3rem 0.5rem; text-align: left; vertical-align: top; }
 .finny-markdown th { background: var(--card); font-weight: 600; }
 .finny-markdown code { font-family: var(--font-mono); font-size: 0.85em; }
+
+/* Cours (Financial Learning) : lecture plus confortable que les réponses du chat */
+.finny-lesson { font-size: 0.95rem; line-height: 1.7; }
+.finny-lesson h2 { font-size: 1.1rem; margin-top: 1.75rem; padding-top: 0.25rem; }
+.finny-lesson h2:first-child { margin-top: 0; }
+.finny-lesson table { font-size: 0.85rem; margin-top: 0.75rem; }
