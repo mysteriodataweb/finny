@@ -38,7 +38,7 @@ export function ListenButton({ text, language }: { text: string; language: strin
       setState("playing");
     } catch (e) {
       setState("idle");
-      setError(e instanceof ApiError ? e.message : "Lecture impossible.");
+      setError(e instanceof ApiError ? e.message : "Playback failed.");
     }
   }
 
@@ -49,10 +49,10 @@ export function ListenButton({ text, language }: { text: string; language: strin
         onClick={toggle}
         disabled={state === "loading"}
         className="inline-flex items-center gap-1 rounded-full bg-card px-2 py-0.5 text-[11px] text-muted hover:text-foreground disabled:opacity-60"
-        aria-label={state === "playing" ? "Arrêter la lecture" : "Écouter la réponse"}
+        aria-label={state === "playing" ? "Stop playback" : "Listen to the answer"}
       >
         {state === "loading" ? <Loader2 className="size-3 animate-spin" aria-hidden /> : state === "playing" ? <Square className="size-3" aria-hidden /> : <Volume2 className="size-3" aria-hidden />}
-        {state === "playing" ? "Arrêter" : "Écouter"}
+        {state === "playing" ? "Stop" : "Listen"}
       </button>
       {error && <span className="text-[11px] text-negative">{error}</span>}
     </span>

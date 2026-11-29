@@ -19,7 +19,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const lesson = getLesson(slug);
-  return { title: lesson ? `${lesson.title} — Finny Guard` : "Cours — Finny Guard", description: lesson?.summary };
+  return { title: lesson ? `${lesson.title} — Finny Guard` : "Lesson — Finny Guard", description: lesson?.summary };
 }
 
 async function readLesson(file: string): Promise<string> {
@@ -41,11 +41,11 @@ export default async function LessonPage({ params }: { params: Promise<{ slug: s
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
       <div>
         <Link href="/learning" className="inline-flex items-center gap-1 text-xs text-accent hover:underline">
-          <ArrowLeft className="size-3.5" aria-hidden /> Tous les cours
+          <ArrowLeft className="size-3.5" aria-hidden /> All lessons
         </Link>
         <p className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted">
           <span className="rounded-full bg-accent-soft px-2 py-0.5 font-medium text-accent">{level?.label}</span>
-          <span>Chapitre {n} / {LESSONS.length}</span>
+          <span>Chapter {n} / {LESSONS.length}</span>
           <span className="inline-flex items-center gap-1">
             <Clock className="size-3" aria-hidden /> {lesson.minutes} min
           </span>
@@ -58,15 +58,15 @@ export default async function LessonPage({ params }: { params: Promise<{ slug: s
         <ReactMarkdown remarkPlugins={[remarkGfm]}>{markdown}</ReactMarkdown>
       </article>
 
-      <Card title="Testez-vous">
+      <Card title="Test yourself">
         <LessonQuiz slug={lesson.slug} quiz={lesson.quiz} />
       </Card>
 
-      <Card title="Une question ? Demandez à Finny">
-        <ChatPanel suggestions={lesson.ask} placeholder="Posez votre question sur ce chapitre (français ou anglais)" />
+      <Card title="Any questions? Ask Finny">
+        <ChatPanel suggestions={lesson.ask} placeholder="Ask about this chapter (English or French)" />
       </Card>
 
-      <nav className="flex flex-wrap justify-between gap-3 text-sm" aria-label="Chapitres">
+      <nav className="flex flex-wrap justify-between gap-3 text-sm" aria-label="Chapters">
         {prev ? (
           <Link href={`/learning/${prev.slug}`} className="inline-flex items-center gap-1 rounded-xl px-3 py-2 text-accent hover:bg-accent-soft">
             <ArrowLeft className="size-4" aria-hidden /> {prev.title}
@@ -81,7 +81,7 @@ export default async function LessonPage({ params }: { params: Promise<{ slug: s
         )}
       </nav>
       <p className="text-[11px] text-muted">
-        Cours pédagogique général : les exemples chiffrés sont fictifs ; ce n&apos;est pas un conseil en investissement.
+        General educational lesson: figures in examples are fictional; this is not investment advice.
       </p>
     </div>
   );

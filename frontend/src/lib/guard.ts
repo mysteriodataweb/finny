@@ -63,7 +63,7 @@ export type ChainStatus = {
 
 export const GUARD_RECORDED_EVENT = "finny:guard-recorded";
 
-/** 2500 -> « 25 % ». Affichage uniquement : le calcul reste en points de base entiers. */
+/** 2500 -> « 25% ». Affichage uniquement : le calcul reste en points de base entiers. */
 export function formatBps(bps: number): string {
-  return `${(bps / 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %`;
+  return `${(bps / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}%`;
 }

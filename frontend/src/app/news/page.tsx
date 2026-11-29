@@ -11,18 +11,18 @@ export default function NewsPage() {
     <>
       <PageHeader item={{ ...getNavItem("/news"), phase: "—" }} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <Card title="Actualités financières">
+        <Card title="Financial news">
           <NewsList limit={20} showSummary />
         </Card>
         <div className="flex min-w-0 flex-col gap-6">
-          <Card title="Indicateurs économiques (FRED)">
+          <Card title="Economic indicators (FRED)">
             <EconomyGrid />
           </Card>
-          <Card title="Calendrier économique">
+          <Card title="Economic calendar">
             <EmptyState
               icon={CalendarDays}
-              title="Calendrier à venir"
-              text="Publications de résultats (Finnhub) et événements économiques."
+              title="Calendar coming soon"
+              text="Earnings releases (Finnhub) and economic events."
               phase="5"
               compact
             />

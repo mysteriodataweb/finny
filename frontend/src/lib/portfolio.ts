@@ -90,17 +90,17 @@ export type Snapshot = {
 };
 
 export const ORDER_TYPE_LABELS: Record<OrderType, string> = {
-  market: "Au marché",
-  limit: "Limite",
+  market: "Market",
+  limit: "Limit",
   stop_loss: "Stop loss",
   take_profit: "Take profit",
 };
 
 export const STATUS_LABELS: Record<OrderStatus, string> = {
-  pending: "En attente",
-  executed: "Exécuté",
-  cancelled: "Annulé",
-  rejected: "Rejeté",
+  pending: "Pending",
+  executed: "Executed",
+  cancelled: "Cancelled",
+  rejected: "Rejected",
 };
 
 const STORAGE_KEY = "finny.portfolioId";

@@ -1,5 +1,6 @@
 "use client";
 
+import { SECTOR_LABELS } from "@/lib/sectors";
 import type { Quote, SectorQuote, WatchlistEntry } from "@/lib/api";
 import { formatPercent, formatPrice } from "@/lib/api";
 import { usePolling } from "@/lib/usePolling";
@@ -15,7 +16,7 @@ export function MoversCard() {
   const watch = usePolling<WatchlistEntry[]>("/api/watchlist", 120_000);
   const rows: Row[] = [
     ...(watch.data ?? []).map((w) => ({ symbol: w.symbol, label: w.name ?? w.symbol, quote: w.quote })),
-    ...(sectors.data ?? []).map((s) => ({ symbol: s.quote.symbol, label: `ETF ${s.sector}`, quote: s.quote })),
+    ...(sectors.data ?? []).map((s) => ({ symbol: s.quote.symbol, label: `${SECTOR_LABELS[s.quote.symbol] ?? s.sector} ETF`, quote: s.quote })),
   ].filter((r) => r.quote.change_percent !== null && r.quote.provenance.freshness === "delayed");
   const sorted = [...rows].sort((a, b) => (b.quote.change_percent as number) - (a.quote.change_percent as number));
   const gainers = sorted.filter((r) => (r.quote.change_percent as number) > 0).slice(0, 3);
@@ -44,12 +45,12 @@ export function MoversCard() {
     </div>
   );
 
-  if (!sectors.data && !watch.data) return <p className="py-5 text-center text-sm text-muted">{sectors.error?.message ?? "Chargement…"}</p>;
+  if (!sectors.data && !watch.data) return <p className="py-5 text-center text-sm text-muted">{sectors.error?.message ?? "Loading…"}</p>;
   return (
     <div className="flex flex-col gap-4">
-      {list("Plus fortes hausses", gainers, "text-positive")}
-      {list("Plus fortes baisses", losers, "text-negative")}
-      <p className="text-[11px] text-muted">Parmi les {rows.length} actifs suivis (watchlist et ETF sectoriels), pas l&apos;ensemble du marché.</p>
+      {list("Top gainers", gainers, "text-positive")}
+      {list("Top losers", losers, "text-negative")}
+      <p className="text-[11px] text-muted">Among the {rows.length} followed assets (watchlist and sector ETFs), not the whole market.</p>
     </div>
   );
 }

@@ -11,7 +11,7 @@ const RANGES = [
   { label: "1M", size: 22 },
   { label: "3M", size: 66 },
   { label: "6M", size: 130 },
-  { label: "1A", size: 252 },
+  { label: "1Y", size: 252 },
 ] as const;
 
 const W = 600;
@@ -41,7 +41,7 @@ export function PriceChart({ symbols }: { symbols: { symbol: string; label: stri
             </button>
           ))}
         </div>
-        <div className="flex gap-1" role="group" aria-label="Période">
+        <div className="flex gap-1" role="group" aria-label="Period">
           {RANGES.map((r) => (
             <button
               key={r.label}
@@ -83,9 +83,9 @@ function Chart({ bars, currency }: { bars: History["bars"]; currency: string | n
     <figure>
       <div className="mb-2 flex items-baseline justify-between gap-2">
         <p className="text-2xl font-bold tabular-nums">{formatPrice(last.close, currency)}</p>
-        <p className={`text-sm font-medium tabular-nums ${up ? "text-positive" : "text-negative"}`}>{formatPercent(change)} sur la période</p>
+        <p className={`text-sm font-medium tabular-nums ${up ? "text-positive" : "text-negative"}`}>{formatPercent(change)} over the period</p>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-44 w-full" role="img" aria-label={`Clôtures du ${formatDate(first.time)} au ${formatDate(last.time)}`}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-44 w-full" role="img" aria-label={`Closes from ${formatDate(first.time)} to ${formatDate(last.time)}`}>
         <polyline points={points} fill="none" stroke={up ? "var(--positive)" : "var(--negative)"} strokeWidth="2" strokeLinejoin="round" />
       </svg>
       <figcaption className="mt-1 flex justify-between text-[11px] text-muted">

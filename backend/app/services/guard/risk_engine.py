@@ -92,11 +92,11 @@ def _reject(code: ReasonCode, message: str) -> RiskDecision:
 def evaluate(allocations: Any) -> RiskDecision:
     """Évalue une liste de lignes {"asset": str, "bps": int}."""
     if not isinstance(allocations, (list, tuple)):
-        return _reject(ReasonCode.INVALID_LINE, "L'allocation doit être une liste de lignes {asset, bps}.")
+        return _reject(ReasonCode.INVALID_LINE, "The allocation must be a list of {asset, bps} lines.")
     if not allocations:
-        return _reject(ReasonCode.EMPTY_ALLOCATION, "L'allocation est vide.")
+        return _reject(ReasonCode.EMPTY_ALLOCATION, "The allocation is empty.")
     if len(allocations) > MAX_LINES:
-        return _reject(ReasonCode.TOO_MANY_LINES, f"Au plus {MAX_LINES} lignes.")
+        return _reject(ReasonCode.TOO_MANY_LINES, f"At most {MAX_LINES} lines.")
 
     reasons: list[Reason] = []
     lines: list[LineCheck] = []
@@ -107,21 +107,21 @@ def evaluate(allocations: Any) -> RiskDecision:
     for index, raw in enumerate(allocations, start=1):
         if not isinstance(raw, Mapping) or set(raw) != {"asset", "bps"} or type(raw["asset"]) is not str:
             reasons.append(Reason(ReasonCode.INVALID_LINE,
-                                  f"Ligne {index} : attendu exactement asset (texte) et bps (entier)."))
+                                  f"Line {index}: expected exactly asset (text) and bps (integer)."))
             total_known = False
             continue
         asset, bps = raw["asset"], raw["bps"]
         # ASCII : un caractère Unicode invalide (surrogate) ferait échouer l'encodage de la réponse JSON.
         label = asset[:32].encode("ascii", "backslashreplace").decode("ascii")
         if asset not in ALLOWED_ASSETS:
-            reasons.append(Reason(ReasonCode.UNKNOWN_ASSET, f"Actif inconnu : {label!r}.", label))
+            reasons.append(Reason(ReasonCode.UNKNOWN_ASSET, f"Unknown asset: {label!r}.", label))
         if asset in seen:
-            reasons.append(Reason(ReasonCode.DUPLICATE_ASSET, f"{label} apparaît plusieurs fois.", label))
+            reasons.append(Reason(ReasonCode.DUPLICATE_ASSET, f"{label} appears more than once.", label))
         seen.add(asset)
 
         # type() et non isinstance() : True est un int en Python. Au-delà de 64 bits : jamais une allocation.
         if type(bps) is not int or bps.bit_length() > 63:
-            reasons.append(Reason(ReasonCode.INVALID_BPS, f"{label} : bps doit être un entier raisonnable.", label))
+            reasons.append(Reason(ReasonCode.INVALID_BPS, f"{label}: bps must be a reasonable integer.", label))
             total_known = False
             continue
 
@@ -129,15 +129,15 @@ def evaluate(allocations: Any) -> RiskDecision:
         lines.append(LineCheck(label, bps, limit))
         total += bps
         if bps < 0:
-            reasons.append(Reason(ReasonCode.NEGATIVE_BPS, f"{label} : {bps} bps est négatif.", label))
+            reasons.append(Reason(ReasonCode.NEGATIVE_BPS, f"{label}: {bps} bps is negative.", label))
         if limit is not None:
             max_seen = max(max_seen, bps)
             if bps > limit:
                 reasons.append(Reason(ReasonCode.ASSET_LIMIT_EXCEEDED,
-                                      f"{label} : {bps} bps dépasse la limite de {limit} bps.", label))
+                                      f"{label}: {bps} bps exceeds the {limit} bps limit.", label))
 
     if total_known and total != TOTAL_BPS:
-        reasons.append(Reason(ReasonCode.TOTAL_MISMATCH, f"Total de {total} bps au lieu de {TOTAL_BPS}."))
+        reasons.append(Reason(ReasonCode.TOTAL_MISMATCH, f"Total is {total} bps instead of {TOTAL_BPS}."))
 
     return RiskDecision(
         status=Status.REJECTED if reasons else Status.APPROVED,

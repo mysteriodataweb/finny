@@ -118,7 +118,7 @@ export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> 
     response = await authFetch(path, { signal, cache: "no-store" });
   } catch (e) {
     if (e instanceof DOMException && e.name === "AbortError") throw e;
-    throw new ApiError("API injoignable (le serveur gratuit peut mettre ~1 min à se réveiller)", 0);
+    throw new ApiError("API unreachable (the free server can take ~1 min to wake up)", 0);
   }
   if (!response.ok) {
     let detail = `HTTP ${response.status}`;
@@ -145,7 +145,7 @@ export async function apiPost<T>(path: string, body: unknown, signal?: AbortSign
     });
   } catch (e) {
     if (e instanceof DOMException && e.name === "AbortError") throw e;
-    throw new ApiError("API injoignable (le serveur gratuit peut mettre ~1 min à se réveiller)", 0);
+    throw new ApiError("API unreachable (the free server can take ~1 min to wake up)", 0);
   }
   if (!response.ok) {
     let detail = `HTTP ${response.status}`;
@@ -166,7 +166,7 @@ export async function apiDelete(path: string): Promise<void> {
   try {
     response = await authFetch(path, { method: "DELETE" });
   } catch {
-    throw new ApiError("API injoignable (le serveur gratuit peut mettre ~1 min à se réveiller)", 0);
+    throw new ApiError("API unreachable (the free server can take ~1 min to wake up)", 0);
   }
   if (!response.ok) {
     let detail = `HTTP ${response.status}`;
@@ -190,7 +190,7 @@ export async function apiPostBlob(path: string, body: unknown): Promise<Blob> {
       body: JSON.stringify(body),
     });
   } catch {
-    throw new ApiError("API injoignable (le serveur gratuit peut mettre ~1 min à se réveiller)", 0);
+    throw new ApiError("API unreachable (the free server can take ~1 min to wake up)", 0);
   }
   if (!response.ok) {
     let detail = `HTTP ${response.status}`;
@@ -214,7 +214,7 @@ export async function apiUpload<T>(path: string, field: string, file: Blob, file
   try {
     response = await authFetch(path, { method: "POST", body: form });
   } catch {
-    throw new ApiError("API injoignable (le serveur gratuit peut mettre ~1 min à se réveiller)", 0);
+    throw new ApiError("API unreachable (the free server can take ~1 min to wake up)", 0);
   }
   if (!response.ok) {
     let detail = `HTTP ${response.status}`;
@@ -325,12 +325,12 @@ export const WATCHLIST_EVENT = "finny:watchlist-changed";
 // ------------------------------------------------------------------ formatage (fr-FR)
 export function formatNumber(value: number | null | undefined, digits = 2): string {
   if (value === null || value === undefined) return "—";
-  return value.toLocaleString("fr-FR", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  return value.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
 export function formatPrice(value: number | null | undefined, currency?: string | null): string {
   if (value === null || value === undefined) return "—";
-  return value.toLocaleString("fr-FR", {
+  return value.toLocaleString("en-US", {
     style: currency ? "currency" : "decimal",
     currency: currency ?? undefined,
     minimumFractionDigits: 2,
@@ -341,13 +341,13 @@ export function formatPrice(value: number | null | undefined, currency?: string 
 export function formatPercent(value: number | null | undefined): string {
   if (value === null || value === undefined) return "—";
   const sign = value > 0 ? "+" : "";
-  return `${sign}${value.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`;
+  return `${sign}${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
 }
 
 /** Affiché à l'heure du Maroc (doc 3), avec le fuseau explicite. */
 export function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return "—";
-  return new Date(iso).toLocaleString("fr-FR", {
+  return new Date(iso).toLocaleString("en-US", {
     timeZone: "Africa/Casablanca",
     day: "2-digit",
     month: "short",
@@ -359,7 +359,7 @@ export function formatDateTime(iso: string | null | undefined): string {
 
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return "—";
-  return new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString("fr-FR", {
+  return new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-US", {
     day: "2-digit",
     month: "short",
     year: "numeric",

@@ -1,5 +1,6 @@
 "use client";
 
+import { SECTOR_LABELS } from "@/lib/sectors";
 import type { SectorQuote } from "@/lib/api";
 import { formatDateTime, formatPercent } from "@/lib/api";
 import { usePolling } from "@/lib/usePolling";
@@ -17,14 +18,14 @@ export function SectorsCard() {
   return (
     <div>
       {rows && (
-        <ul className="space-y-1.5" aria-label="Variation du jour par secteur">
+        <ul className="space-y-1.5" aria-label="Daily change by sector">
           {rows.map((r) => {
             const pct = r.quote.change_percent;
             const width = pct === null ? 0 : (Math.abs(pct) / max) * 50;
             return (
               <li key={r.quote.symbol} className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_4.5rem] items-center gap-2 text-xs" title={r.quote.provenance.note ?? undefined}>
                 <span className="truncate">
-                  {r.sector} <span className="text-muted">({r.quote.symbol})</span>
+                  {SECTOR_LABELS[r.quote.symbol] ?? r.sector} <span className="text-muted">({r.quote.symbol})</span>
                 </span>
                 <span className="relative h-2 rounded-full bg-surface" aria-hidden>
                   <span className="absolute inset-y-0 left-1/2 w-px bg-border" />
@@ -36,7 +37,7 @@ export function SectorsCard() {
                   )}
                 </span>
                 <span className={`text-right tabular-nums ${pct === null ? "text-muted" : pct >= 0 ? "text-positive" : "text-negative"}`}>
-                  {pct === null ? "indispo." : formatPercent(pct)}
+                  {pct === null ? "n/a" : formatPercent(pct)}
                 </span>
               </li>
             );
@@ -46,7 +47,7 @@ export function SectorsCard() {
       <StatusMessage loading={loading} error={error} hasData={!!data} />
       {data?.[0] && (
         <p className="mt-3 text-[11px] text-muted">
-          ETF sectoriels (pas les indices eux-mêmes) · Source : Finnhub · récupéré {formatDateTime(data[0].quote.provenance.retrieved_at)} · cours différés
+          Sector ETFs (not the indices themselves) · Source: Finnhub · retrieved {formatDateTime(data[0].quote.provenance.retrieved_at)} · delayed prices
         </p>
       )}
     </div>

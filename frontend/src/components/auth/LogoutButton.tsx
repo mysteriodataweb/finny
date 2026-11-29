@@ -31,8 +31,8 @@ export function LogoutButton() {
         setToken(null);
         window.dispatchEvent(new Event(AUTH_EVENT));
       }}
-      aria-label="Se déconnecter"
-      title="Se déconnecter"
+      aria-label="Sign out"
+      title="Sign out"
       className="grid size-10 place-items-center rounded-full bg-burgundy text-white hover:bg-deep-red"
     >
       <LogOut className="size-[18px]" />

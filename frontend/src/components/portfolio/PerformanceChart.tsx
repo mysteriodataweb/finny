@@ -20,8 +20,8 @@ export function PerformanceChart({ snapshots }: { snapshots: Snapshot[] }) {
     <ComparisonChart
       points={points}
       labels={{ a: "Portefeuille", b: "S&P 500 (SPY)" }}
-      emptyText="La courbe apparaîtra après plusieurs valorisations (un point enregistré toutes les 30 min au plus, quand la page est ouverte)."
-      footnote="Base 100 au premier instantané. SPY : ETF qui réplique le S&P 500, dividendes non inclus."
+      emptyText="The curve will appear after several valuations (one point at most every 30 min, while the page is open)."
+      footnote="Base 100 at the first snapshot. SPY: ETF tracking the S&P 500, dividends not included."
     />
   );
 }

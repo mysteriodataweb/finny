@@ -10,8 +10,8 @@ import { ChainSubmit } from "./ChainSubmit";
 import { DecisionCard } from "./DecisionCard";
 
 const EXAMPLES: { label: string; values: Record<string, string> }[] = [
-  { label: "Exemple accepté", values: { BTC: "2500", ETH: "2500", SP500_ETF: "3000", CASH: "2000" } },
-  { label: "Exemple rejeté", values: { BTC: "4000", ETH: "2000", SP500_ETF: "4000" } },
+  { label: "Accepted example", values: { BTC: "2500", ETH: "2500", SP500_ETF: "3000", CASH: "2000" } },
+  { label: "Rejected example", values: { BTC: "4000", ETH: "2000", SP500_ETF: "4000" } },
 ];
 
 /** Saisie d'une allocation en points de base. Aucune règle n'est recalculée ici : le backend décide. */
@@ -60,12 +60,12 @@ export function GuardView() {
       }}
     >
       <p className="text-sm text-muted">
-        Capital virtuel de référence : {policy.initial_capital_usd.toLocaleString("fr-FR")} $. Le total doit faire {policy.total_bps}{" "}
-        points de base ({formatBps(policy.total_bps)}), avec au plus {policy.max_asset_bps} par actif ({formatBps(policy.max_asset_bps)}
-        ), sauf {policy.cash_asset}.
+        Reference virtual capital: ${policy.initial_capital_usd.toLocaleString("en-US")}. The total must equal {policy.total_bps}{" "}
+        basis points ({formatBps(policy.total_bps)}), with at most {policy.max_asset_bps} per asset ({formatBps(policy.max_asset_bps)}
+        ), except {policy.cash_asset}.
       </p>
       <fieldset disabled={busy} className="mt-4">
-        <legend className="sr-only">Allocation en points de base</legend>
+        <legend className="sr-only">Allocation in basis points</legend>
         <div className="mb-4 flex flex-wrap gap-2">
           {EXAMPLES.map((ex) => (
             <button
@@ -81,7 +81,7 @@ export function GuardView() {
         <div className="grid gap-3 sm:grid-cols-2">
           {policy.assets.map((asset) => (
             <label key={asset} className="text-sm">
-              {asset} <span className="text-xs text-muted">(points de base)</span>
+              {asset} <span className="text-xs text-muted">(basis points)</span>
               <input
                 type="text"
                 inputMode="numeric"
@@ -97,7 +97,7 @@ export function GuardView() {
           type="submit"
           className="mt-4 rounded-lg bg-burgundy px-4 py-2 text-sm font-medium text-white hover:bg-deep-red disabled:opacity-60"
         >
-          {busy ? "Vérification…" : "Vérifier"}
+          {busy ? "Checking…" : "Check"}
         </button>
       </fieldset>
       <div aria-live="polite">

@@ -71,3 +71,10 @@ uv pip install --system-certs --python .venv\Scripts\python.exe -r requirements.
   complète, c'est-à-dire le contenu de `D:\solana-keys\authority.json` (64 nombres entre crochets).
 - `.github/workflows/deploy-risk-guard-devnet.yml` déploie quand un tag `risk-guard-devnet-*` est poussé. Il vérifie le réseau
   et que la clé correspond à `declare_id!`.
+
+## Interface en anglais (2026-11-29)
+- Textes de l'interface, formats (`en-US`) et messages Guard, Solana et chat en anglais ; les codes (`ASSET_LIMIT_EXCEEDED`…) ne changent pas.
+- Indicateurs FRED et secteurs : libellés anglais dans le frontend (`EconomyGrid.tsx`, `lib/sectors.ts`), le rapport français garde les siens.
+- L'IA répond toujours dans la langue de la question (doc 6).
+- Reste en français : les 15 cours et leurs quiz, le rapport quotidien, Telegram, et les messages détaillés du simulateur, du
+  backtesting, des alertes et des mouvements.

@@ -11,16 +11,16 @@ const TYPES_BY_SIDE: Record<OrderSide, OrderType[]> = {
 };
 
 const TRIGGER_LABELS: Partial<Record<OrderType, string>> = {
-  limit: "Prix limite",
-  stop_loss: "Seuil de déclenchement",
-  take_profit: "Objectif de prix",
+  limit: "Limit price",
+  stop_loss: "Trigger threshold",
+  take_profit: "Target price",
 };
 
 const HELP: Record<OrderType, string> = {
-  market: "Exécuté au dernier cours différé observé si le marché est ouvert (sinon : à l'ouverture), avec spread et slippage simulés.",
-  limit: "Reste en attente tant qu'un cours observé ne permet pas d'acheter au plus / vendre au moins à ce prix.",
-  stop_loss: "Vend si le cours observé passe sous le seuil, au marché : le prix obtenu peut être inférieur au seuil.",
-  take_profit: "Vend quand le cours observé permet d'obtenir au moins l'objectif.",
+  market: "Executed at the last observed delayed price if the market is open (otherwise at the open), with simulated spread and slippage.",
+  limit: "Stays pending until an observed price allows buying at most / selling at least at this price.",
+  stop_loss: "Sells at market if the observed price falls below the threshold: the price obtained may be lower.",
+  take_profit: "Sells when the observed price reaches at least the target.",
 };
 
 function parse(value: string): number | null {
@@ -52,7 +52,7 @@ export function OrderForm({ portfolioId, valuation, onPlaced }: { portfolioId: n
     const amount = parse(size);
     const triggerPrice = type === "market" ? null : parse(trigger);
     if (!symbol.trim() || amount === null || (type !== "market" && triggerPrice === null)) {
-      setMessage({ ok: false, text: "Complétez le symbole, la taille de l'ordre et, si besoin, le prix." });
+      setMessage({ ok: false, text: "Fill in the symbol, the order size and, if needed, the price." });
       return;
     }
     setBusy(true);
@@ -69,9 +69,9 @@ export function OrderForm({ portfolioId, valuation, onPlaced }: { portfolioId: n
         order.status === "executed"
           ? {
               ok: true,
-              text: `Exécuté : ${formatNumber(order.quantity, 6)} ${order.symbol} à ${formatPrice(order.executed_price, "USD")} (cours observé ${formatPrice(order.observed_price, "USD")}, frais ${formatPrice(order.fees, "USD")}).`,
+              text: `Executed: ${formatNumber(order.quantity, 6)} ${order.symbol} at ${formatPrice(order.executed_price, "USD")} (observed price ${formatPrice(order.observed_price, "USD")}, fees ${formatPrice(order.fees, "USD")}).`,
             }
-          : { ok: order.status === "pending", text: `${order.status === "pending" ? "Ordre en attente" : "Ordre rejeté"} : ${order.status_reason ?? ""}` },
+          : { ok: order.status === "pending", text: `${order.status === "pending" ? "Order pending" : "Order rejected"}: ${order.status_reason ?? ""}` },
       );
       setSize("");
       setTrigger("");
@@ -86,7 +86,7 @@ export function OrderForm({ portfolioId, valuation, onPlaced }: { portfolioId: n
   const input = "w-full min-w-0 rounded-lg border border-border bg-card px-2.5 py-1.5 text-sm";
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
-      <div className="grid grid-cols-2 gap-1 rounded-xl bg-surface p-1 text-sm" role="group" aria-label="Sens de l'ordre">
+      <div className="grid grid-cols-2 gap-1 rounded-xl bg-surface p-1 text-sm" role="group" aria-label="Order side">
         {(["buy", "sell"] as const).map((s) => (
           <button
             key={s}
@@ -95,18 +95,18 @@ export function OrderForm({ portfolioId, valuation, onPlaced }: { portfolioId: n
             onClick={() => changeSide(s)}
             className={`rounded-lg py-1.5 font-medium ${side === s ? "bg-card shadow-sm" : "text-muted hover:text-foreground"}`}
           >
-            {s === "buy" ? "Acheter" : "Vendre"}
+            {s === "buy" ? "Buy" : "Sell"}
           </button>
         ))}
       </div>
 
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col gap-1 text-xs text-muted">
-          Symbole
+          Symbol
           <input className={input} value={symbol} maxLength={15} placeholder="AAPL" onChange={(e) => setSymbol(e.target.value.toUpperCase())} />
         </label>
         <label className="flex flex-col gap-1 text-xs text-muted">
-          Type d&apos;ordre
+          Order type
           <select className={input} value={type} onChange={(e) => setType(e.target.value as OrderType)}>
             {TYPES_BY_SIDE[side].map((t) => (
               <option key={t} value={t}>
@@ -117,14 +117,14 @@ export function OrderForm({ portfolioId, valuation, onPlaced }: { portfolioId: n
         </label>
         <label className="flex flex-col gap-1 text-xs text-muted">
           <span className="flex items-center justify-between gap-2">
-            {effectiveMode === "amount" ? "Montant (USD)" : "Quantité"}
+            {effectiveMode === "amount" ? "Amount (USD)" : "Quantity"}
             {side === "buy" && (
               <button type="button" className="text-accent hover:underline" onClick={() => setMode(mode === "amount" ? "quantity" : "amount")}>
-                {mode === "amount" ? "en quantité" : "en montant"}
+                {mode === "amount" ? "by quantity" : "by amount"}
               </button>
             )}
           </span>
-          <input className={input} inputMode="decimal" value={size} onChange={(e) => setSize(e.target.value)} placeholder={effectiveMode === "amount" ? "20" : "0,1"} />
+          <input className={input} inputMode="decimal" value={size} onChange={(e) => setSize(e.target.value)} placeholder={effectiveMode === "amount" ? "20" : "0.1"} />
         </label>
         {type !== "market" && (
           <label className="flex flex-col gap-1 text-xs text-muted">
@@ -137,19 +137,19 @@ export function OrderForm({ portfolioId, valuation, onPlaced }: { portfolioId: n
       <p className="text-xs text-muted">{HELP[type]}</p>
       {side === "sell" && (
         <p className="text-xs text-muted">
-          Détenu : {held ? `${formatNumber(held.quantity, 6)} ${held.symbol}` : "aucune position sur ce symbole"}
+          Held: {held ? `${formatNumber(held.quantity, 6)} ${held.symbol}` : "no position in this symbol"}
         </p>
       )}
-      {side === "buy" && valuation && <p className="text-xs text-muted">Liquidités disponibles : {formatPrice(valuation.cash, "USD")}</p>}
+      {side === "buy" && valuation && <p className="text-xs text-muted">Available cash: {formatPrice(valuation.cash, "USD")}</p>}
 
       <button type="submit" disabled={busy} className="rounded-xl bg-burgundy px-4 py-2 text-sm font-medium text-white hover:bg-deep-red disabled:opacity-60">
-        {busy ? "Envoi…" : side === "buy" ? "Passer l'ordre d'achat virtuel" : "Passer l'ordre de vente virtuel"}
+        {busy ? "Sending…" : side === "buy" ? "Place virtual buy order" : "Place virtual sell order"}
       </button>
       {message && <p className={`text-xs ${message.ok ? "text-foreground" : "text-negative"}`}>{message.text}</p>}
       {valuation && (
         <p className="text-[11px] text-muted">
-          Hypothèses : frais {formatNumber(valuation.costs.fee_rate * 100, 2)} % · spread {formatNumber(valuation.costs.spread_rate * 100, 2)} % · slippage{" "}
-          {formatNumber(valuation.costs.slippage_rate * 100, 2)} % (ordres au marché et stop loss). Argent fictif, aucune transaction réelle.
+          Assumptions: fees {formatNumber(valuation.costs.fee_rate * 100, 2)}% · spread {formatNumber(valuation.costs.spread_rate * 100, 2)}% · slippage{" "}
+          {formatNumber(valuation.costs.slippage_rate * 100, 2)}% (market and stop loss orders). Virtual money, no real transactions.
         </p>
       )}
     </form>

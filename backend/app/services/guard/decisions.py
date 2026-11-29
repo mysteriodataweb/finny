@@ -32,7 +32,7 @@ def check_submittable(allocations: Any) -> RiskDecision:
     decision = evaluate(allocations)
     blocking = [r.message for r in decision.reasons if r.code in NOT_ENCODABLE]
     if blocking:
-        raise NotSubmittable("Allocation impossible à envoyer sur Solana : " + " ".join(blocking[:3]))
+        raise NotSubmittable("This allocation cannot be sent to Solana: " + " ".join(blocking[:3]))
     return decision
 
 
@@ -109,12 +109,12 @@ async def refresh(db: Session, client: SolanaClient, row: GuardDecision) -> Guar
     if row.state is not ChainState.PENDING:
         return row
     if row.program_id != client.program_id or row.policy_address != client.policy_address:
-        raise SolanaError("Cette décision concerne un autre programme ou une autre autorité.")
+        raise SolanaError("This decision belongs to another program or authority.")
     if row.signature is None or row.decision_address is None:
         # Interrompue avant la signature : rien n'a pu être envoyé. Délai de garde si la requête est encore en cours.
         created = row.created_at if row.created_at.tzinfo else row.created_at.replace(tzinfo=timezone.utc)
         if (datetime.now(timezone.utc) - created).total_seconds() > SIGNING_GRACE_S:
-            _fail(row, "Interrompue avant l'envoi : rien n'a été enregistré.")
+            _fail(row, "Interrupted before sending: nothing was recorded.")
             db.commit()
         return row
     # Hauteur lue AVANT le compte : si le délai était déjà dépassé, le compte ne peut plus apparaître ensuite.
@@ -123,8 +123,8 @@ async def refresh(db: Session, client: SolanaClient, row: GuardDecision) -> Guar
     if found is not None:
         _apply_chain(row, found)
     elif error := await client.transaction_error(row.signature):
-        _fail(row, f"Transaction refusée par Solana : {error}")
+        _fail(row, f"Transaction refused by Solana: {error}")
     elif row.last_valid_block_height is not None and height > row.last_valid_block_height:
-        _fail(row, "Transaction expirée : rien n'a été enregistré.")
+        _fail(row, "Transaction expired: nothing was recorded.")
     db.commit()
     return row

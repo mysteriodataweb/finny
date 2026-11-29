@@ -43,29 +43,29 @@ export function SimulatorView() {
       </div>
       {valuation?.executed_now && valuation.executed_now.length > 0 && (
         <p role="status" className="rounded-xl bg-accent-soft px-4 py-3 text-sm">
-          {valuation.executed_now.length} ordre(s) en attente exécuté(s) lors de la dernière mise à jour des cours.
+          {valuation.executed_now.length} pending order(s) executed at the last price update.
         </p>
       )}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-        <Card title="Passer un ordre virtuel">
+        <Card title="Place a virtual order">
           {selected !== null && <OrderForm portfolioId={selected} valuation={valuation} onPlaced={refresh} />}
         </Card>
         <div className="flex min-w-0 flex-col gap-6">
-          <Card title="Ordres en attente">
+          <Card title="Pending orders">
             {valuation && selected !== null ? (
-              <OrdersList portfolioId={selected} orders={valuation.pending_orders} cancellable onChange={refresh} empty="Aucun ordre en attente." />
+              <OrdersList portfolioId={selected} orders={valuation.pending_orders} cancellable onChange={refresh} empty="No pending orders." />
             ) : (
               <StatusMessage loading={loading} error={error} hasData={false} />
             )}
             {valuation && (
               <p className="mt-3 text-[11px] text-muted">
-                Vérifiés à chaque mise à jour des cours (toutes les 2 min sur cette page). Liquidités : {formatPrice(valuation.cash, "USD")}.
+                Checked at each price update (every 2 min on this page). Cash: {formatPrice(valuation.cash, "USD")}.
               </p>
             )}
           </Card>
-          <Card title="Historique des opérations">
+          <Card title="Trade history">
             {history && selected !== null ? (
-              <OrdersList portfolioId={selected} orders={history} empty="Aucune opération pour l'instant." />
+              <OrdersList portfolioId={selected} orders={history} empty="No trades yet." />
             ) : (
               <StatusMessage loading={loading} error={error} hasData={false} />
             )}

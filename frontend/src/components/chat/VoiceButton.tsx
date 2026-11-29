@@ -29,14 +29,14 @@ export function VoiceButton({ onText, disabled }: { onText: (text: string) => vo
   async function start() {
     setError(null);
     if (typeof window === "undefined" || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      setError("Enregistrement audio non pris en charge par ce navigateur.");
+      setError("Audio recording is not supported by this browser.");
       return;
     }
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
-      setError("Accès au micro refusé : autorisez-le dans les réglages du navigateur.");
+      setError("Microphone access denied: allow it in your browser settings.");
       return;
     }
     const rec = new MediaRecorder(stream);
@@ -51,7 +51,7 @@ export function VoiceButton({ onText, disabled }: { onText: (text: string) => vo
       const blob = new Blob(chunks, { type: mime });
       if (blob.size === 0) {
         setState("idle");
-        setError("Enregistrement vide.");
+        setError("Empty recording.");
         return;
       }
       setState("transcribing");
@@ -60,7 +60,7 @@ export function VoiceButton({ onText, disabled }: { onText: (text: string) => vo
         onText(t.text);
       } catch (e) {
         const err = e instanceof ApiError ? e : new ApiError(String(e), 0);
-        setError(err.status === 429 ? `Quota atteint : réessayez dans ${err.retryAfter ?? 60} s.` : err.message);
+        setError(err.status === 429 ? `Quota reached: try again in ${err.retryAfter ?? 60} s.` : err.message);
       } finally {
         setState("idle");
       }
@@ -78,7 +78,7 @@ export function VoiceButton({ onText, disabled }: { onText: (text: string) => vo
   }
 
   const label =
-    state === "recording" ? "Arrêter l'enregistrement" : state === "transcribing" ? "Transcription…" : "Dicter un message";
+    state === "recording" ? "Stop recording" : state === "transcribing" ? "Transcribing…" : "Dictate a message";
 
   return (
     <div className="relative">

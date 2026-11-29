@@ -359,7 +359,7 @@ def test_route_full_flow(api):
     assert r.status_code == 201 and r.json()["status"] == "pending"
     v = api.get(f"/api/portfolios/{pid}").json()
     assert v["positions"][0]["symbol"] == "AAPL" and len(v["pending_orders"]) == 1
-    assert v["costs"]["fee_rate"] == 0.001 and "aucune transaction réelle" in v["disclaimer"]
+    assert v["costs"]["fee_rate"] == 0.001 and "no real transactions" in v["disclaimer"]
     cancelled = api.post(f"/api/portfolios/{pid}/orders/{r.json()['id']}/cancel").json()
     assert cancelled["status"] == "cancelled"
     assert len(api.get(f"/api/portfolios/{pid}/orders").json()) == 2

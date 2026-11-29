@@ -6,8 +6,8 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { getNavItem } from "@/lib/nav";
 
 const SUGGESTIONS = [
-  "Propose une allocation prudente Finny Guard entre BTC, ETH, SP500_ETF et CASH.",
-  "Soumets cette allocation à Finny Guard sans la corriger : BTC 40 %, ETH 20 %, SP500_ETF 40 %.",
+  "Propose a cautious Finny Guard allocation across BTC, ETH, SP500_ETF and CASH.",
+  "Submit this allocation to Finny Guard without correcting it: BTC 40%, ETH 20%, SP500_ETF 40%.",
 ];
 
 export default function GuardPage() {
@@ -15,13 +15,13 @@ export default function GuardPage() {
     <>
       <PageHeader item={getNavItem("/guard")} />
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card title="Vérifier une allocation" className="min-w-0">
+        <Card title="Verify an allocation" className="min-w-0">
           <GuardView />
         </Card>
-        <Card title="Demander une proposition à l'IA" className="min-w-0">
-          <ChatPanel suggestions={SUGGESTIONS} placeholder="Demandez une allocation : l'IA propose, le Risk Engine décide." />
+        <Card title="Ask the AI for a proposal" className="min-w-0">
+          <ChatPanel suggestions={SUGGESTIONS} placeholder="Ask for an allocation: the AI proposes, the Risk Engine decides." />
         </Card>
-        <Card title="Décisions enregistrées sur Solana Devnet" className="min-w-0 lg:col-span-2">
+        <Card title="Decisions recorded on Solana Devnet" className="min-w-0 lg:col-span-2">
           <RecordedDecisions />
         </Card>
       </div>

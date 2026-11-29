@@ -7,15 +7,15 @@ import { usePolling } from "@/lib/usePolling";
 import { FreshnessBadge, SourceLine } from "./FreshnessBadge";
 import { StatusMessage } from "./StatusMessage";
 
-/** Grands indices via les ETF qui les répliquent (SPY, QQQ, DIA) — rafraîchis toutes les 60 s. */
+/** Grands indices via the ETFs that track them (SPY, QQQ, DIA) — rafraîchis toutes les 60 s. */
 export function IndexCards() {
   const { data, error, loading } = usePolling<Quote[]>("/api/market/overview", 60_000);
 
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-lg font-semibold">Indices majeurs</h2>
-        <p className="text-xs text-muted">via les ETF qui les répliquent</p>
+        <h2 className="text-lg font-semibold">Major indices</h2>
+        <p className="text-xs text-muted">via the ETFs that track them</p>
       </div>
 
       {data && (
@@ -42,7 +42,7 @@ export function IndexCards() {
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] text-muted">
-                    {q.market_open === false ? "Clôture du " : "Séance du "}
+                    {q.market_open === false ? "Close on " : "Session of "}
                     {formatDate(q.trading_day)}
                   </span>
                   <FreshnessBadge freshness={q.provenance.freshness} />

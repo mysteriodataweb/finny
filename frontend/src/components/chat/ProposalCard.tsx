@@ -34,10 +34,10 @@ export function ProposalCard({ proposal }: { proposal: OrderProposal }) {
       setState("done");
       setMessage(
         order.status === "executed"
-          ? `Exécuté (virtuel) à ${formatPrice(order.executed_price, "USD")}.`
+          ? `Executed (virtual) at ${formatPrice(order.executed_price, "USD")}.`
           : order.status === "pending"
-            ? `Ordre virtuel en attente : ${order.status_reason ?? ""}`
-            : `Rejeté : ${order.status_reason ?? ""}`,
+            ? `Virtual order pending: ${order.status_reason ?? ""}`
+            : `Rejected: ${order.status_reason ?? ""}`,
       );
     } catch (e) {
       setState("idle");
@@ -45,16 +45,16 @@ export function ProposalCard({ proposal }: { proposal: OrderProposal }) {
     }
   }
 
-  const size = proposal.amount !== null ? formatPrice(proposal.amount, "USD") : `${formatNumber(proposal.quantity, 6)} action(s)`;
+  const size = proposal.amount !== null ? formatPrice(proposal.amount, "USD") : `${formatNumber(proposal.quantity, 6)} share(s)`;
   return (
     <div className="mt-3 rounded-xl border border-border bg-card p-3">
       <p className="flex items-center gap-1.5 text-xs font-medium text-accent">
-        <FlaskConical className="size-3.5" aria-hidden /> Proposition d&apos;ordre VIRTUEL — à confirmer
+        <FlaskConical className="size-3.5" aria-hidden /> VIRTUAL order proposal — to confirm
       </p>
       <p className="mt-1 text-sm">
-        <strong>{proposal.side === "buy" ? "Acheter" : "Vendre"}</strong> {size} de <strong>{proposal.symbol}</strong> ·{" "}
+        <strong>{proposal.side === "buy" ? "Buy" : "Sell"}</strong> {size} of <strong>{proposal.symbol}</strong> ·{" "}
         {ORDER_TYPE_LABELS[proposal.order_type]}
-        {proposal.trigger_price !== null && ` à ${formatPrice(proposal.trigger_price, "USD")}`}
+        {proposal.trigger_price !== null && ` at ${formatPrice(proposal.trigger_price, "USD")}`}
       </p>
       <p className="mt-1 text-xs text-muted">{proposal.rationale}</p>
       {state === "idle" || state === "busy" ? (
@@ -65,17 +65,17 @@ export function ProposalCard({ proposal }: { proposal: OrderProposal }) {
             disabled={state === "busy" || portfolioId === null}
             className="rounded-lg bg-burgundy px-3 py-1.5 text-xs font-medium text-white hover:bg-deep-red disabled:opacity-60"
           >
-            Confirmer dans « {portfolioName ?? "portefeuille"} »
+            Confirm in “{portfolioName ?? "portfolio"}”
           </button>
           <button type="button" onClick={() => setState("ignored")} className="rounded-lg px-3 py-1.5 text-xs text-muted hover:bg-surface">
-            Ignorer
+            Ignore
           </button>
         </div>
       ) : (
-        <p className="mt-2 text-xs text-muted">{state === "ignored" ? "Proposition ignorée : aucun ordre passé." : message}</p>
+        <p className="mt-2 text-xs text-muted">{state === "ignored" ? "Proposal ignored: no order placed." : message}</p>
       )}
       {message && state === "idle" && <p className="mt-1 text-xs text-negative">{message}</p>}
-      <p className="mt-2 text-[11px] text-muted">Argent fictif. Les liquidités, la position et l&apos;ouverture du marché sont revérifiées à la confirmation.</p>
+      <p className="mt-2 text-[11px] text-muted">Virtual money. Cash, position and market hours are checked again on confirmation.</p>
     </div>
   );
 }

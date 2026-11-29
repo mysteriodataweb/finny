@@ -126,7 +126,7 @@ def _recorded(row: GuardDecision) -> RecordedOut:
 def _client(request: Request):
     client = getattr(request.app.state, "solana", None)
     if client is None:
-        raise HTTPException(503, detail="Solana n'est pas configuré (SOLANA_AUTHORITY_KEYPAIR).")
+        raise HTTPException(503, detail="Solana is not configured (SOLANA_AUTHORITY_KEYPAIR).")
     return client
 
 
@@ -134,7 +134,7 @@ def _client(request: Request):
 async def chain_status(request: Request):
     client = getattr(request.app.state, "solana", None)
     if client is None:
-        return ChainStatusOut(configured=False, ready=False, message="Solana n'est pas configuré sur ce serveur.")
+        return ChainStatusOut(configured=False, ready=False, message="Solana is not configured on this server.")
     from app.services.solana.client import SolanaError, explorer_address
 
     out = ChainStatusOut(configured=True, ready=False, message="", program_id=client.program_id,
@@ -142,16 +142,16 @@ async def chain_status(request: Request):
     try:
         await client.check_devnet()
         if not await client.program_deployed():
-            out.message = "Le programme risk_guard n'est pas déployé sur Devnet."
+            out.message = "The risk_guard program is not deployed on Devnet."
             return out
         policy = await client.policy()
     except (SolanaError, ValueError) as exc:
         out.message = str(exc)
         return out
     if policy is None:
-        out.message = "La politique de risque n'est pas encore créée sur Devnet."
+        out.message = "The risk policy has not been created on Devnet yet."
         return out
-    out.ready, out.message = True, "Prêt sur Solana Devnet."
+    out.ready, out.message = True, "Ready on Solana Devnet."
     out.policy_url = explorer_address(client.policy_address)
     out.max_asset_bps, out.policy_version = policy.max_asset_bps, policy.version
     return out
@@ -189,7 +189,7 @@ async def refresh(decision_id: Annotated[int, Path(ge=1)], request: Request, db:
 
     row = db.get(GuardDecision, decision_id)
     if row is None:
-        raise HTTPException(404, detail="Décision introuvable.")
+        raise HTTPException(404, detail="Decision not found.")
     try:
         return _recorded(await decisions.refresh(db, client, row))
     except SolanaError as exc:

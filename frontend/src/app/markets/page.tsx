@@ -24,25 +24,25 @@ export default function MarketsPage() {
       <PageHeader item={{ ...getNavItem("/markets"), phase: "—" }} />
       <div className="flex flex-col gap-6">
         <IndexCards />
-        <Card title="Graphique (clôtures journalières)">
+        <Card title="Chart (daily closes)">
           <PriceChart symbols={CHART_SYMBOLS} />
         </Card>
         <div className="grid gap-6 lg:grid-cols-3">
           <Card title="Watchlist">
             <WatchlistCard />
           </Card>
-          <Card title="Secteurs (variation du jour)">
+          <Card title="Sectors (daily change)">
             <SectorsCard />
           </Card>
           <div className="flex min-w-0 flex-col gap-6">
-            <Card title="Plus fortes variations">
+            <Card title="Top movers">
               <MoversCard />
             </Card>
-            <Card title="Devises et matières premières">
+            <Card title="Currencies and commodities">
               <EmptyState
                 icon={Coins}
-                title="Non affiché"
-                text="Disponibilité sur les plans gratuits non vérifiée (documentation inaccessible depuis l'environnement de développement) : rien n'est affiché plutôt qu'une donnée incertaine."
+                title="Not displayed"
+                text="Availability on free plans has not been verified: nothing is shown rather than uncertain data."
                 phase="—"
                 compact
               />

@@ -17,19 +17,19 @@ type Entry = ChatMessage & { tools?: ToolUsed[]; proposals?: OrderProposal[]; al
 
 const TOOL_LABELS: Record<string, string> = {
   get_market_overview: "Indices (ETF)",
-  get_quotes: "Cotations",
-  get_price_history_stats: "Historique + statistiques",
-  get_market_news: "Actualités",
-  get_company_news: "Actualités entreprise",
-  get_economic_indicators: "Indicateurs FRED",
-  list_allowed_web_domains: "Domaines web",
-  search_official_page: "Page officielle (recherche)",
-  read_official_page: "Page officielle",
-  get_market_movements: "Mouvements détectés",
-  get_earnings_calendar: "Calendrier des résultats",
-  get_virtual_portfolio: "Portefeuille virtuel",
-  propose_virtual_order: "Proposition d'ordre",
-  propose_allocation: "Proposition d'allocation",
+  get_quotes: "Quotes",
+  get_price_history_stats: "History + statistics",
+  get_market_news: "News",
+  get_company_news: "Company news",
+  get_economic_indicators: "FRED indicators",
+  list_allowed_web_domains: "Web domains",
+  search_official_page: "Official page (search)",
+  read_official_page: "Official page",
+  get_market_movements: "Detected movements",
+  get_earnings_calendar: "Earnings calendar",
+  get_virtual_portfolio: "Virtual portfolio",
+  propose_virtual_order: "Order proposal",
+  propose_allocation: "Allocation proposal",
 };
 
 /** Conversation avec l'agent Finny (Groq). Les données passent par les outils du backend, avec leurs sources. */
@@ -56,9 +56,9 @@ export function ChatPanel({ suggestions, placeholder }: { suggestions: string[];
       const err = e instanceof ApiError ? e : new ApiError(String(e), 0);
       const text =
         err.status === 429
-          ? `Quota atteint (plan gratuit) : réessayez dans ${err.retryAfter ?? 60} s.`
+          ? `Quota reached (free plan): try again in ${err.retryAfter ?? 60} s.`
           : err.status === 503
-            ? `Agent indisponible : ${err.message}`
+            ? `Agent unavailable: ${err.message}`
             : err.message;
       setEntries((prev) => [...prev, { role: "assistant", content: text, error: true }]);
     } finally {
@@ -141,7 +141,7 @@ export function ChatPanel({ suggestions, placeholder }: { suggestions: string[];
         ))}
         {busy && (
           <p className="flex items-center gap-2 text-xs text-muted">
-            <Loader2 className="size-4 animate-spin" aria-hidden /> Finny consulte les données…
+            <Loader2 className="size-4 animate-spin" aria-hidden /> Finny is checking the data…
           </p>
         )}
         <div ref={bottom} />
@@ -155,7 +155,7 @@ export function ChatPanel({ suggestions, placeholder }: { suggestions: string[];
         className="flex items-end gap-2"
       >
         <label className="sr-only" htmlFor="finny-chat-input">
-          Votre question
+          Your question
         </label>
         <textarea
           id="finny-chat-input"
@@ -179,15 +179,15 @@ export function ChatPanel({ suggestions, placeholder }: { suggestions: string[];
         <button
           type="submit"
           disabled={busy || !input.trim()}
-          aria-label="Envoyer"
+          aria-label="Send"
           className="grid size-11 shrink-0 place-items-center rounded-full bg-burgundy text-white transition-colors hover:bg-deep-red disabled:opacity-40"
         >
           <Send className="size-4" />
         </button>
       </form>
       <p className="text-[11px] text-muted">
-        🎤 Le texte dicté est placé dans la zone de saisie pour être relu avant envoi. Contenu éducatif, pas un conseil en investissement. Finny n&apos;exécute aucune transaction réelle. Les analyses
-        approfondies consomment le quota gratuit : environ une par minute.
+        🎤 Dictated text is placed in the input box so you can review it before sending. Educational content, not investment advice. Finny never executes real transactions. In-depth
+        analyses use the free quota: about one per minute.
       </p>
     </div>
   );

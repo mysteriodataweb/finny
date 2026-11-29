@@ -14,7 +14,7 @@ export function PortfolioValueTile() {
     <Link href="/portfolio" className="block rounded-2xl bg-surface p-4 hover:bg-accent-soft">
       <p className="text-3xl font-bold tabular-nums">{data ? formatPrice(data.total_value, "USD").replace(/\s?\$US/, " $") : "—"}</p>
       <p className="mt-1 text-xs text-muted">
-        {name ?? "Portefeuille virtuel"}
+        {name ?? "Virtual portfolio"}
         {data?.return_pct !== null && data?.return_pct !== undefined && ` · ${formatPercent(data.return_pct)}`}
       </p>
     </Link>

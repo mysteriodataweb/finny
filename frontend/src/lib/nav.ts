@@ -24,17 +24,17 @@ export type NavItem = {
 
 /** Navigation définie par prompt_claude/docs/13_Design_requirement.md §3. */
 export const NAV_ITEMS: NavItem[] = [
-  { href: "/", label: "Overview", icon: LayoutDashboard, phase: "—", description: "Vue d'ensemble des marchés et du portefeuille." },
-  { href: "/markets", label: "Global Market Monitor", icon: Globe2, phase: "3", description: "Indices, actions, secteurs, devises et matières premières." },
-  { href: "/intelligence", label: "Market Intelligence", icon: Brain, phase: "5", description: "Mouvements inhabituels, volatilité et analyses de l'IA." },
-  { href: "/news", label: "Financial News", icon: Newspaper, phase: "3", description: "Actualités financières et indicateurs économiques." },
-  { href: "/simulator", label: "Investment Simulator", icon: FlaskConical, phase: "6", description: "Ordres virtuels market, limit, stop loss et take profit." },
-  { href: "/portfolio", label: "Virtual Portfolio", icon: Wallet, phase: "6", description: "Positions, gains et pertes, comparaison au S&P 500." },
-  { href: "/guard", label: "Risk Guard", icon: ShieldCheck, phase: "—", description: "L'IA propose une allocation, le Risk Engine la contrôle, Solana Devnet la vérifie et l'enregistre." },
-  { href: "/backtesting", label: "Historical Backtesting", icon: History, phase: "6", description: "Tester une stratégie sur des données historiques réelles." },
-  { href: "/learning", label: "Financial Learning", icon: BookOpen, phase: "5", description: "Questions sur la bourse, les ETF, les obligations…" },
-  { href: "/reports", label: "Reports", icon: FileText, phase: "9", description: "Rapport financier quotidien de 20 h (heure du Maroc)." },
-  { href: "/settings", label: "Settings", icon: Settings, phase: "—", description: "Préférences, thème et état des services." },
+  { href: "/", label: "Overview", icon: LayoutDashboard, phase: "—", description: "Overview of the markets and your portfolio." },
+  { href: "/markets", label: "Global Market Monitor", icon: Globe2, phase: "3", description: "Indices, stocks, sectors, currencies and commodities." },
+  { href: "/intelligence", label: "Market Intelligence", icon: Brain, phase: "5", description: "Unusual movements, volatility and AI analyses." },
+  { href: "/news", label: "Financial News", icon: Newspaper, phase: "3", description: "Financial news and economic indicators." },
+  { href: "/simulator", label: "Investment Simulator", icon: FlaskConical, phase: "6", description: "Virtual market, limit, stop loss and take profit orders." },
+  { href: "/portfolio", label: "Virtual Portfolio", icon: Wallet, phase: "6", description: "Positions, gains and losses, comparison with the S&P 500." },
+  { href: "/guard", label: "Risk Guard", icon: ShieldCheck, phase: "—", description: "The AI proposes an allocation, the Risk Engine checks it, Solana Devnet verifies and records it." },
+  { href: "/backtesting", label: "Historical Backtesting", icon: History, phase: "6", description: "Test a strategy on real historical data." },
+  { href: "/learning", label: "Financial Learning", icon: BookOpen, phase: "5", description: "Lessons and questions about stocks, ETFs, bonds…" },
+  { href: "/reports", label: "Reports", icon: FileText, phase: "9", description: "Daily financial report at 8 pm (Morocco time)." },
+  { href: "/settings", label: "Settings", icon: Settings, phase: "—", description: "Preferences, theme and service status." },
 ];
 
 export function getNavItem(href: string): NavItem {

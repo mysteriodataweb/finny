@@ -22,7 +22,7 @@ export function SearchBox() {
       try {
         const list = await apiGet<SearchResult[]>(`/api/market/search?q=${encodeURIComponent(q)}`, controller.signal);
         setResults(list);
-        setStatus(list.length === 0 ? "Aucun résultat (places américaines)." : null);
+        setStatus(list.length === 0 ? "No results (US exchanges)." : null);
         setOpen(true);
       } catch (e) {
         if (e instanceof DOMException && e.name === "AbortError") return;
@@ -48,7 +48,7 @@ export function SearchBox() {
   async function add(r: SearchResult) {
     try {
       await apiPost("/api/watchlist", { symbol: r.symbol, name: r.description });
-      setStatus(`${r.symbol} ajouté à la watchlist.`);
+      setStatus(`${r.symbol} added to the watchlist.`);
       window.dispatchEvent(new Event(WATCHLIST_EVENT));
     } catch (e) {
       setStatus(e instanceof ApiError ? e.message : String(e));
@@ -58,7 +58,7 @@ export function SearchBox() {
   return (
     <div ref={box} className="relative min-w-0 flex-1 sm:max-w-sm">
       <label>
-        <span className="sr-only">Rechercher une entreprise ou un symbole</span>
+        <span className="sr-only">Search for a company or symbol</span>
         <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
         <input
           type="search"
@@ -67,7 +67,7 @@ export function SearchBox() {
           onFocus={() => (results || status) && setOpen(true)}
           onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
           maxLength={50}
-          placeholder="Rechercher une entreprise ou un symbole"
+          placeholder="Search for a company or symbol"
           role="combobox"
           aria-autocomplete="list"
           aria-expanded={open}
@@ -90,14 +90,14 @@ export function SearchBox() {
                 type="button"
                 onClick={() => add(r)}
                 className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs text-accent hover:bg-accent-soft"
-                aria-label={`Ajouter ${r.symbol} à la watchlist`}
+                aria-label={`Add ${r.symbol} to the watchlist`}
               >
                 <Plus className="size-3.5" aria-hidden /> Watchlist
               </button>
             </div>
           ))}
           {status && <p className="px-2 py-1.5 text-xs text-muted">{status}</p>}
-          <p className="px-2 pt-1 text-[10px] text-muted">Source : Finnhub</p>
+          <p className="px-2 pt-1 text-[10px] text-muted">Source: Finnhub</p>
         </div>
       )}
     </div>

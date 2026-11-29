@@ -58,7 +58,7 @@ class ChatResponse(BaseModel):
     tools_used: list[ToolUsed]
     proposals: list[OrderProposal] = Field(default_factory=list)
     allocations: list[AllocationResult] = Field(default_factory=list)
-    disclaimer: str = "Contenu éducatif, pas un conseil en investissement. Aucune transaction réelle."
+    disclaimer: str = "Educational content, not investment advice. No real transactions."
 
 
 class IpRateLimiter:
@@ -74,11 +74,11 @@ class IpRateLimiter:
         while hits and now - hits[0] >= 86_400:
             hits.popleft()
         if len(hits) >= self.per_day:
-            raise HTTPException(429, detail="Limite quotidienne de questions atteinte.",
+            raise HTTPException(429, detail="Daily request limit reached.",
                                 headers={"Retry-After": str(int(86_400 - (now - hits[0])) + 1)})
         recent = [t for t in hits if now - t < 60]
         if len(recent) >= self.per_minute:
-            raise HTTPException(429, detail="Trop de questions en une minute, patientez un instant.",
+            raise HTTPException(429, detail="Too many requests in one minute, please wait a moment.",
                                 headers={"Retry-After": str(int(60 - (now - recent[0])) + 1)})
         hits.append(now)
 
@@ -93,7 +93,7 @@ def _client_ip(request: Request) -> str:
 async def chat(body: ChatRequest, request: Request):
     agent: FinnyAgent | None = request.app.state.agent
     if agent is None:
-        raise HTTPException(503, detail="Agent IA non configuré (GROQ_API_KEY absente).")
+        raise HTTPException(503, detail="AI agent not configured (GROQ_API_KEY missing).")
     limiter: IpRateLimiter = request.app.state.chat_limiter
     limiter.check(_client_ip(request))
     try:
@@ -103,7 +103,7 @@ async def chat(body: ChatRequest, request: Request):
     except LLMUnavailable as exc:
         raise HTTPException(503, detail=str(exc)) from exc
     except ValueError as exc:
-        raise HTTPException(502, detail="Le modèle n'a pas produit de réponse valide, réessayez.") from exc
+        raise HTTPException(502, detail="The model did not produce a valid answer, please try again.") from exc
     return ChatResponse(
         answer=result.answer, language=result.language, model=result.model,
         tools_used=[ToolUsed(name=t.name, ok=t.ok, source=t.source, error=t.error) for t in result.tools_used],

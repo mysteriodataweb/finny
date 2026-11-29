@@ -36,7 +36,7 @@ def login(body: LoginRequest, request: Request):
         ok = policy.check_password(body.password)
         if not ok:
             logger.warning("Échec de connexion")
-            raise HTTPException(401, detail="Mot de passe incorrect.")
+            raise HTTPException(401, detail="Incorrect password.")
         token, expires = policy.issue()
     except AuthNotConfigured as exc:
         raise HTTPException(503, detail=str(exc)) from exc

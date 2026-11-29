@@ -11,10 +11,10 @@ type Summary = { report_date: string; status: "draft" | "published" | "sent" | "
 type Report = Summary & { content: string };
 
 const STATUS: Record<Summary["status"], string> = {
-  draft: "Brouillon",
-  published: "Publié",
-  sent: "Publié et envoyé sur Telegram",
-  failed: "Publié (envoi Telegram en échec)",
+  draft: "Draft",
+  published: "Published",
+  sent: "Published and sent on Telegram",
+  failed: "Published (Telegram delivery failed)",
 };
 
 /** Page Reports : rapport de 20 h (heure du Maroc), archives, génération à la demande. */
@@ -63,7 +63,7 @@ export function ReportsView() {
     const before = list?.[0]?.generated_at ?? null;
     try {
       const res = await apiPost<{ status: string; reason: string | null }>("/api/reports/generate", {});
-      setInfo(res.status === "running" ? "Génération déjà en cours…" : "Génération lancée : collecte des données réelles (1 à 3 min).");
+      setInfo(res.status === "running" ? "Generation already in progress…" : "Generation started: collecting real data (1 to 3 min).");
       let tries = 0;
       poll.current = setInterval(async () => {
         tries += 1;
@@ -71,7 +71,7 @@ export function ReportsView() {
         if ((reports?.[0] && reports[0].generated_at !== before) || tries > 24) {
           if (poll.current) clearInterval(poll.current);
           setBusy(false);
-          setInfo(tries > 24 ? "Toujours en cours : rechargez la page dans quelques minutes." : null);
+          setInfo(tries > 24 ? "Still in progress: reload the page in a few minutes." : null);
           if (reports?.[0]) await open(reports[0].report_date);
         }
       }, 10_000);
@@ -92,12 +92,12 @@ export function ReportsView() {
             disabled={busy}
             className="inline-flex items-center gap-1 rounded-lg bg-burgundy px-2.5 py-1.5 text-xs font-medium text-white hover:bg-deep-red disabled:opacity-60"
           >
-            <RefreshCw className={`size-3.5 ${busy ? "animate-spin" : ""}`} aria-hidden /> Générer maintenant
+            <RefreshCw className={`size-3.5 ${busy ? "animate-spin" : ""}`} aria-hidden /> Generate now
           </button>
         }
       >
         {info && <p className="mb-3 text-xs text-muted">{info}</p>}
-        {list && list.length === 0 && <p className="py-4 text-center text-sm text-muted">Aucun rapport pour l&apos;instant.</p>}
+        {list && list.length === 0 && <p className="py-4 text-center text-sm text-muted">No reports yet.</p>}
         {list && list.length > 0 && (
           <ul className="divide-y divide-border">
             {list.map((r) => (
@@ -116,21 +116,21 @@ export function ReportsView() {
           </ul>
         )}
         {error && <p className="mt-2 text-xs text-negative">{error}</p>}
-        <p className="mt-3 text-[11px] text-muted">Généré automatiquement chaque jour à 20 h (heure du Maroc) et envoyé sur Telegram.</p>
+        <p className="mt-3 text-[11px] text-muted">Generated automatically every day at 8 pm (Morocco time) and sent on Telegram.</p>
       </Card>
 
-      <Card title={current ? `Rapport du ${formatDate(current.report_date)}` : "Rapport du jour"}>
+      <Card title={current ? `Report of ${formatDate(current.report_date)}` : "Today's report"}>
         {current ? (
           <>
             <p className="mb-3 text-[11px] text-muted">
-              Généré {formatDateTime(current.generated_at)} · {STATUS[current.status]}
+              Generated {formatDateTime(current.generated_at)} · {STATUS[current.status]}
             </p>
             <div className="finny-markdown text-sm">
               <ReactMarkdown remarkPlugins={[remarkGfm]}>{current.content}</ReactMarkdown>
             </div>
           </>
         ) : (
-          <p className="py-8 text-center text-sm text-muted">Aucun rapport sélectionné.</p>
+          <p className="py-8 text-center text-sm text-muted">No report selected.</p>
         )}
       </Card>
     </div>

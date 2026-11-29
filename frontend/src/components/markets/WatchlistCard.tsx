@@ -47,7 +47,7 @@ export function WatchlistCard() {
   return (
     <div>
       {entries && entries.length === 0 && (
-        <p className="py-5 text-center text-sm text-muted">Watchlist vide : ajoutez des actifs avec la recherche en haut de page.</p>
+        <p className="py-5 text-center text-sm text-muted">Empty watchlist: add assets using the search at the top of the page.</p>
       )}
       {entries && entries.length > 0 && (
         <ul className="divide-y divide-border">
@@ -65,7 +65,7 @@ export function WatchlistCard() {
                     <p className={`text-[11px] tabular-nums ${pct === null ? "text-muted" : pct >= 0 ? "text-positive" : "text-negative"}`}>{formatPercent(pct)}</p>
                   </div>
                   <FreshnessBadge freshness={e.quote.provenance.freshness} />
-                  <button type="button" onClick={() => remove(e.symbol)} aria-label={`Retirer ${e.symbol}`} className="rounded-md p-1 text-muted hover:bg-surface hover:text-negative">
+                  <button type="button" onClick={() => remove(e.symbol)} aria-label={`Remove ${e.symbol}`} className="rounded-md p-1 text-muted hover:bg-surface hover:text-negative">
                     <X className="size-3.5" />
                   </button>
                 </div>
@@ -74,10 +74,10 @@ export function WatchlistCard() {
           })}
         </ul>
       )}
-      {entries === null && !error && <p className="py-5 text-center text-sm text-muted">Chargement…</p>}
+      {entries === null && !error && <p className="py-5 text-center text-sm text-muted">Loading…</p>}
       {error && <p className="py-3 text-center text-xs text-negative">{error}</p>}
       {entries && entries.length > 0 && (
-        <p className="mt-2 text-[11px] text-muted">Source : Finnhub · récupéré {formatDateTime(entries[0].quote.provenance.retrieved_at)}</p>
+        <p className="mt-2 text-[11px] text-muted">Source: Finnhub · retrieved {formatDateTime(entries[0].quote.provenance.retrieved_at)}</p>
       )}
     </div>
   );

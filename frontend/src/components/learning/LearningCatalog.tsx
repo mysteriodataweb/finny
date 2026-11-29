@@ -16,11 +16,11 @@ export function LearningCatalog() {
       <div>
         <div className="flex items-center justify-between text-xs text-muted">
           <span>
-            Progression : {finished} / {total} chapitres
+            Progress: {finished} / {total} chapters
           </span>
-          <span>{Math.round((finished / total) * 100)} %</span>
+          <span>{Math.round((finished / total) * 100)}%</span>
         </div>
-        <div className="mt-1 h-2 rounded-full bg-surface" role="progressbar" aria-valuenow={finished} aria-valuemin={0} aria-valuemax={total} aria-label="Chapitres terminés">
+        <div className="mt-1 h-2 rounded-full bg-surface" role="progressbar" aria-valuenow={finished} aria-valuemin={0} aria-valuemax={total} aria-label="Completed chapters">
           <div className="h-2 rounded-full bg-burgundy transition-all" style={{ width: `${(finished / total) * 100}%` }} />
         </div>
       </div>
@@ -31,7 +31,7 @@ export function LearningCatalog() {
           <section key={level.id}>
             <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="text-base font-semibold">
-                <span className="mr-2 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent">Niveau {li + 1}</span>
+                <span className="mr-2 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent">Level {li + 1}</span>
                 {level.label}
               </h2>
               <p className="text-xs text-muted">{level.description}</p>
@@ -51,14 +51,14 @@ export function LearningCatalog() {
                           <span className="text-muted">{n}.</span> {lesson.title}
                         </p>
                         {isDone ? (
-                          <CheckCircle2 className="size-4 shrink-0 text-positive" aria-label="Terminé" />
+                          <CheckCircle2 className="size-4 shrink-0 text-positive" aria-label="Completed" />
                         ) : (
-                          <Circle className="size-4 shrink-0 text-muted" aria-label="À lire" />
+                          <Circle className="size-4 shrink-0 text-muted" aria-label="To read" />
                         )}
                       </div>
                       <p className="text-xs text-muted">{lesson.summary}</p>
                       <p className="mt-auto flex items-center gap-1 text-[11px] text-muted">
-                        <Clock className="size-3" aria-hidden /> {lesson.minutes} min · quiz de {lesson.quiz.length} questions
+                        <Clock className="size-3" aria-hidden /> {lesson.minutes} min · {lesson.quiz.length}-question quiz
                       </p>
                     </Link>
                   </li>
