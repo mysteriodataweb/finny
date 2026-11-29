@@ -54,12 +54,12 @@ export function PortfolioView() {
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-            <Tile label="Valeur totale" value={formatPrice(v.total_value, "USD")} sub={v.total_value === null ? "cours manquant" : `capital ${formatPrice(v.portfolio.initial_capital, "USD")}`} />
-            <Tile label="Performance depuis la création" value={formatPercent(v.return_pct)} tone={tone(v.return_pct)} />
-            <Tile label="Liquidités" value={formatPrice(v.cash, "USD")} />
-            <Tile label="Gains/pertes réalisés" value={formatPrice(v.realized_pnl, "USD")} tone={tone(v.realized_pnl)} sub="ventes, frais déduits" />
-            <Tile label="Gains/pertes latents" value={formatPrice(v.unrealized_pnl, "USD")} tone={tone(v.unrealized_pnl)} sub="positions au dernier cours" />
-            <Tile label="Frais payés" value={formatPrice(v.total_fees, "USD")} sub={`hors spread et slippage`} />
+            <Tile label="Total value" value={formatPrice(v.total_value, "USD")} sub={v.total_value === null ? "missing price" : `capital ${formatPrice(v.portfolio.initial_capital, "USD")}`} />
+            <Tile label="Performance since creation" value={formatPercent(v.return_pct)} tone={tone(v.return_pct)} />
+            <Tile label="Cash" value={formatPrice(v.cash, "USD")} />
+            <Tile label="Realized gains/losses" value={formatPrice(v.realized_pnl, "USD")} tone={tone(v.realized_pnl)} sub="sales, net of fees" />
+            <Tile label="Unrealized gains/losses" value={formatPrice(v.unrealized_pnl, "USD")} tone={tone(v.unrealized_pnl)} sub="positions at last price" />
+            <Tile label="Fees paid" value={formatPrice(v.total_fees, "USD")} sub={`excluding spread and slippage`} />
           </div>
           {error && <StatusMessage loading={false} error={error} hasData />}
           {v.notes.map((n) => (
@@ -68,20 +68,20 @@ export function PortfolioView() {
             </p>
           ))}
 
-          <Card title="Positions" action={<Link href="/simulator" className="text-xs text-accent hover:underline">Passer un ordre</Link>}>
+          <Card title="Positions" action={<Link href="/simulator" className="text-xs text-accent hover:underline">Place an order</Link>}>
             {v.positions.length === 0 ? (
-              <p className="py-5 text-center text-sm text-muted">Aucune position : le portefeuille est entièrement en liquidités.</p>
+              <p className="py-5 text-center text-sm text-muted">No positions: the portfolio is entirely in cash.</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[560px] text-left text-sm tabular-nums">
                   <thead className="text-xs text-muted">
                     <tr>
-                      <th className="pb-2 font-medium">Actif</th>
-                      <th className="pb-2 text-right font-medium">Quantité</th>
-                      <th className="pb-2 text-right font-medium">Coût moyen*</th>
-                      <th className="pb-2 text-right font-medium">Dernier cours</th>
-                      <th className="pb-2 text-right font-medium">Valeur</th>
-                      <th className="pb-2 text-right font-medium">Latent</th>
+                      <th className="pb-2 font-medium">Asset</th>
+                      <th className="pb-2 text-right font-medium">Quantity</th>
+                      <th className="pb-2 text-right font-medium">Average cost*</th>
+                      <th className="pb-2 text-right font-medium">Last price</th>
+                      <th className="pb-2 text-right font-medium">Value</th>
+                      <th className="pb-2 text-right font-medium">Unrealized</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -114,15 +114,15 @@ export function PortfolioView() {
             )}
           </Card>
 
-          <Card title="Performance comparée au S&P 500">
+          <Card title="Performance vs the S&P 500">
             {v.benchmark ? (
               <div className="mb-4 grid grid-cols-2 gap-3 sm:max-w-md">
-                <Tile label="Portefeuille" value={formatPercent(v.benchmark.portfolio_return_pct)} tone={tone(v.benchmark.portfolio_return_pct)} />
-                <Tile label="S&P 500 (ETF SPY)" value={formatPercent(v.benchmark.benchmark_return_pct)} tone={tone(v.benchmark.benchmark_return_pct)} />
-                <p className="col-span-2 text-[11px] text-muted">Depuis le {formatDateTime(v.benchmark.since)} (premier instantané avec un cours de SPY).</p>
+                <Tile label="Portfolio" value={formatPercent(v.benchmark.portfolio_return_pct)} tone={tone(v.benchmark.portfolio_return_pct)} />
+                <Tile label="S&P 500 (SPY ETF)" value={formatPercent(v.benchmark.benchmark_return_pct)} tone={tone(v.benchmark.benchmark_return_pct)} />
+                <p className="col-span-2 text-[11px] text-muted">Since {formatDateTime(v.benchmark.since)} (first snapshot with a SPY price).</p>
               </div>
             ) : (
-              <p className="mb-4 text-sm text-muted">Comparaison disponible après une première valorisation complète (cours de SPY observé).</p>
+              <p className="mb-4 text-sm text-muted">Comparison available after a first complete valuation (SPY price observed).</p>
             )}
             {snapshots && <PerformanceChart snapshots={snapshots} />}
           </Card>

@@ -8,14 +8,14 @@ import { SourceLine } from "../market/FreshnessBadge";
 import { StatusMessage } from "../market/StatusMessage";
 
 const HOURS: Record<string, string> = {
-  bmo: "avant l'ouverture",
-  amc: "après la clôture",
-  dmh: "pendant la séance",
+  bmo: "before the open",
+  amc: "after the close",
+  dmh: "during the session",
 };
 
 function compact(value: number | null): string {
   if (value === null) return "—";
-  return value.toLocaleString("fr-FR", { notation: "compact", maximumFractionDigits: 1 });
+  return value.toLocaleString("en-US", { notation: "compact", maximumFractionDigits: 1 });
 }
 
 /** Publications de résultats à venir (Finnhub). Rafraîchi toutes les heures (cache backend 1 h). */
@@ -28,7 +28,7 @@ export function EarningsList({ days = 14 }: { days?: number }) {
 
   return (
     <div>
-      <div className="mb-3 flex gap-1 text-xs" role="group" aria-label="Sociétés affichées">
+      <div className="mb-3 flex gap-1 text-xs" role="group" aria-label="Companies shown">
         {(["followed", "all"] as const).map((s) => (
           <button
             key={s}
@@ -37,12 +37,12 @@ export function EarningsList({ days = 14 }: { days?: number }) {
             aria-pressed={scope === s}
             className={`rounded-full px-2.5 py-1 ${scope === s ? "bg-burgundy text-white" : "bg-surface text-muted hover:text-foreground"}`}
           >
-            {s === "followed" ? "Grandes valeurs suivies" : "Toutes"}
+            {s === "followed" ? "Followed large caps" : "All"}
           </button>
         ))}
       </div>
       {data && data.length === 0 && (
-        <p className="py-5 text-center text-sm text-muted">Aucune publication de résultats annoncée dans les {days} prochains jours.</p>
+        <p className="py-5 text-center text-sm text-muted">No earnings releases announced in the next {days} days.</p>
       )}
       {data && data.length > 0 && (
         <ul className="divide-y divide-border">
@@ -61,12 +61,12 @@ export function EarningsList({ days = 14 }: { days?: number }) {
               <div className="text-right text-[11px] text-muted">
                 {e.eps_actual !== null ? (
                   <p>
-                    BPA publié <span className="font-medium text-foreground">{formatNumber(e.eps_actual)}</span>
+                    Reported EPS <span className="font-medium text-foreground">{formatNumber(e.eps_actual)}</span>
                   </p>
                 ) : (
-                  <p>BPA estimé {formatNumber(e.eps_estimate)}</p>
+                  <p>Estimated EPS {formatNumber(e.eps_estimate)}</p>
                 )}
-                <p>CA estimé {compact(e.revenue_estimate)}</p>
+                <p>Estimated revenue {compact(e.revenue_estimate)}</p>
               </div>
             </li>
           ))}
@@ -76,7 +76,7 @@ export function EarningsList({ days = 14 }: { days?: number }) {
       {data?.[0] && (
         <>
           <SourceLine provenance={data[0].provenance} className="mt-2" />
-          <p className="mt-1 text-[11px] text-muted">BPA = bénéfice par action. Estimations des analystes, pas des résultats ; dates modifiables par l&apos;entreprise.</p>
+          <p className="mt-1 text-[11px] text-muted">EPS = earnings per share. Analyst estimates, not results; companies may change dates.</p>
         </>
       )}
     </div>

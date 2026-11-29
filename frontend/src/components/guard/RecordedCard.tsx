@@ -43,28 +43,28 @@ export function RecordedCard({ initial }: { initial: RecordedDecision }) {
       <p className="text-muted">{formatDateTime(d.chain_time ?? d.created_at)}</p>
       <p className="mt-1">{d.allocations.map((l) => `${l.asset} ${formatBps(l.bps)}`).join(" · ")}</p>
       <p className="mt-1">
-        Contrôle Python : <Status value={d.python_status} />
+        Python check: <Status value={d.python_status} />
       </p>
       <p>
-        Solana Devnet :{" "}
-        {d.chain_status ? <Status value={d.chain_status} /> : d.state === "pending" ? "résultat pas encore connu" : "non enregistré"}
+        Solana Devnet:{" "}
+        {d.chain_status ? <Status value={d.chain_status} /> : d.state === "pending" ? "result not known yet" : "not recorded"}
         {d.chain_max_asset_bps !== null && (
           <span className="text-muted">
             {" "}
-            (limite {formatBps(d.chain_max_asset_bps)}, politique v{d.policy_version})
+            (limit {formatBps(d.chain_max_asset_bps)}, policy v{d.policy_version})
           </span>
         )}
       </p>
-      {d.chain_reasons && d.chain_reasons.length > 0 && <p className="text-negative">Raisons : {d.chain_reasons.join(", ")}</p>}
+      {d.chain_reasons && d.chain_reasons.length > 0 && <p className="text-negative">Reasons: {d.chain_reasons.join(", ")}</p>}
       {d.signature && d.transaction_url && (
         <p className="mt-1">
           <span className="break-all font-mono text-[11px] text-muted">{d.signature}</span>
           <br />
-          <Link href={d.transaction_url}>Transaction sur Solana Explorer</Link>
+          <Link href={d.transaction_url}>Transaction on Solana Explorer</Link>
           {d.decision_url && (
             <>
               {" · "}
-              <Link href={d.decision_url}>Compte de la décision</Link>
+              <Link href={d.decision_url}>Decision account</Link>
             </>
           )}
         </p>
@@ -72,7 +72,7 @@ export function RecordedCard({ initial }: { initial: RecordedDecision }) {
       {d.error && <p className="mt-1 text-negative">{d.error}</p>}
       {d.state === "pending" && (
         <button type="button" onClick={refresh} disabled={busy} className="mt-1 text-accent underline disabled:opacity-60">
-          {busy ? "Lecture…" : "Relire le résultat sur Solana"}
+          {busy ? "Reading…" : "Read the result from Solana again"}
         </button>
       )}
       {error && (

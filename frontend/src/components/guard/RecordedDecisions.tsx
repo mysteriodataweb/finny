@@ -8,15 +8,15 @@ import { RecordedCard } from "./RecordedCard";
 
 function ChainBanner() {
   const { data, error } = usePolling<ChainStatus>("/api/guard/chain");
-  if (error) return <p className="text-xs text-negative">État de Solana inconnu : {error.message}</p>;
-  if (!data) return <p className="text-xs text-muted">Vérification de Solana…</p>;
+  if (error) return <p className="text-xs text-negative">Solana status unknown: {error.message}</p>;
+  if (!data) return <p className="text-xs text-muted">Checking Solana…</p>;
   return (
     <p className={`text-xs ${data.ready ? "text-positive" : "text-negative"}`}>
       {data.message}
-      {data.ready && data.max_asset_bps !== null && ` Limite on-chain : ${formatBps(data.max_asset_bps)} par actif.`}{" "}
+      {data.ready && data.max_asset_bps !== null && ` On-chain limit: ${formatBps(data.max_asset_bps)} per asset.`}{" "}
       {data.ready && data.program_url && (
         <a href={data.program_url} target="_blank" rel="noopener noreferrer" className="underline">
-          Voir le programme
+          View program
         </a>
       )}
     </p>
@@ -26,8 +26,8 @@ function ChainBanner() {
 function List({ limit }: { limit: number }) {
   const { data, error } = usePolling<RecordedDecision[]>(`/api/guard/decisions?limit=${limit}`);
   if (error) return <p className="mt-2 text-xs text-negative">{error.message}</p>;
-  if (!data) return <p className="mt-2 text-xs text-muted">Chargement…</p>;
-  if (data.length === 0) return <p className="mt-2 text-xs text-muted">Aucune décision pour l&apos;instant.</p>;
+  if (!data) return <p className="mt-2 text-xs text-muted">Loading…</p>;
+  if (data.length === 0) return <p className="mt-2 text-xs text-muted">No decisions yet.</p>;
   return data.map((d) => <RecordedCard key={d.id} initial={d} />);
 }
 
@@ -44,7 +44,7 @@ export function RecordedDecisions({ limit = 10 }: { limit?: number }) {
       <ChainBanner />
       <List key={version} limit={limit} />
       <p className="mt-3 text-[11px] text-muted">
-        Solana vérifie les règles codées sur l&apos;allocation envoyée. Il ne vérifie ni les prix ni l&apos;analyse de l&apos;IA.
+        Solana verifies the encoded rules on the submitted allocation. It does not verify prices or the AI analysis.
       </p>
     </>
   );

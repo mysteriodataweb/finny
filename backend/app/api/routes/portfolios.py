@@ -21,7 +21,7 @@ router = APIRouter(prefix="/api/portfolios", tags=["simulator"])
 Db = Annotated[Session, Depends(get_db)]
 Engine = Annotated[MarketDataEngine, Depends(get_engine)]
 PortfolioId = Annotated[int, Path(ge=1)]
-DISCLAIMER = "Simulation pédagogique : argent fictif, aucune transaction réelle, pas un conseil en investissement."
+DISCLAIMER = "Educational simulation: virtual money, no real transactions, not investment advice."
 
 
 def costs() -> Costs:

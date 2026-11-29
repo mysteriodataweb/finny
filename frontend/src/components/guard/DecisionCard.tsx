@@ -10,7 +10,7 @@ export function DecisionCard({ decision, rationale }: { decision: GuardDecision;
   return (
     <div className="mt-3 rounded-xl border border-border bg-card p-3 text-foreground">
       <p className={`flex items-center gap-1.5 text-sm font-semibold ${approved ? "text-positive" : "text-negative"}`}>
-        <Icon className="size-4" aria-hidden /> {decision.status} — décision du Risk Engine
+        <Icon className="size-4" aria-hidden /> {decision.status} — Risk Engine decision
       </p>
       {details.lines.length > 0 && (
         <ul className="mt-2 flex flex-col gap-1 text-sm">
@@ -19,14 +19,14 @@ export function DecisionCard({ decision, rationale }: { decision: GuardDecision;
               <span>{l.asset}</span>
               <span className="tabular-nums">
                 {formatBps(l.bps)}{" "}
-                <span className="text-xs text-muted">{l.limit_bps === null ? "sans limite" : `max ${formatBps(l.limit_bps)}`}</span>
+                <span className="text-xs text-muted">{l.limit_bps === null ? "no limit" : `max ${formatBps(l.limit_bps)}`}</span>
               </span>
             </li>
           ))}
         </ul>
       )}
       <p className="mt-2 border-t border-border pt-2 text-xs text-muted">
-        Total : {details.total_bps === null ? "inconnu" : formatBps(details.total_bps)} (attendu {formatBps(details.required_total_bps)})
+        Total: {details.total_bps === null ? "unknown" : formatBps(details.total_bps)} (expected {formatBps(details.required_total_bps)})
       </p>
       {decision.reasons.length > 0 && (
         <ul className="mt-2 list-disc pl-5 text-xs text-negative">
@@ -35,9 +35,9 @@ export function DecisionCard({ decision, rationale }: { decision: GuardDecision;
           ))}
         </ul>
       )}
-      {rationale && <p className="mt-2 text-xs text-muted">Justification de l&apos;IA : {rationale}</p>}
+      {rationale && <p className="mt-2 text-xs text-muted">AI rationale: {rationale}</p>}
       <p className="mt-2 text-[11px] text-muted">
-        Vérifie uniquement les limites d&apos;allocation, ni les prix ni l&apos;analyse. Rien n&apos;est exécuté.
+        Checks allocation limits only, not prices or analysis. Nothing is executed.
       </p>
     </div>
   );

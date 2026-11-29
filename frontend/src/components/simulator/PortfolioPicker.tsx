@@ -61,29 +61,29 @@ export function PortfolioPicker({
             aria-expanded={creating}
             className="flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-sm text-muted hover:text-foreground"
           >
-            <Plus className="size-3.5" aria-hidden /> Nouveau
+            <Plus className="size-3.5" aria-hidden /> New
           </button>
         )}
       </div>
       {creating && (
         <form onSubmit={create} className="flex flex-wrap items-center gap-2">
           <input
-            aria-label="Nom du portefeuille"
-            placeholder="Nom"
+            aria-label="Portfolio name"
+            placeholder="Name"
             value={name}
             maxLength={100}
             onChange={(e) => setName(e.target.value)}
             className="w-36 rounded-lg border border-border bg-card px-2.5 py-1.5 text-sm"
           />
           <input
-            aria-label="Capital initial (USD fictifs)"
+            aria-label="Initial capital (virtual USD)"
             inputMode="decimal"
             value={capital}
             onChange={(e) => setCapital(e.target.value)}
             className="w-24 rounded-lg border border-border bg-card px-2.5 py-1.5 text-sm"
           />
           <button type="submit" className="rounded-lg bg-burgundy px-3 py-1.5 text-sm font-medium text-white hover:bg-deep-red">
-            Créer
+            Create
           </button>
         </form>
       )}

@@ -18,9 +18,9 @@ const LABELS: Record<string, string> = {
   twelvedata: "Twelve Data",
   finnhub: "Finnhub",
   fred: "FRED",
-  database: "Base de données",
-  groq: "Groq (IA)",
-  gemini_tts: "Voix Gemini",
+  database: "Database",
+  groq: "Groq (AI)",
+  gemini_tts: "Gemini voice",
   telegram: "Telegram",
 };
 
@@ -43,10 +43,10 @@ export function ApiStatus() {
   }, []);
 
   return (
-    <Card title="État des services" action={<StatusBadge state={state} />}>
+    <Card title="Service status" action={<StatusBadge state={state} />}>
       {state.kind === "loading" && (
         <p className="text-sm text-muted">
-          Connexion à l&apos;API… Le serveur gratuit peut mettre environ une minute à se réveiller.
+          Connecting to the API… The free server can take about a minute to wake up.
         </p>
       )}
 
@@ -62,7 +62,7 @@ export function ApiStatus() {
             <li key={name} className="flex items-center gap-2 rounded-xl bg-surface px-3 py-2">
               <span className={`size-2 shrink-0 rounded-full ${ok ? "bg-positive" : "bg-muted"}`} aria-hidden />
               <span className="truncate">{LABELS[name] ?? name}</span>
-              <span className="sr-only">{ok ? "configuré" : "non configuré"}</span>
+              <span className="sr-only">{ok ? "configured" : "not configured"}</span>
             </li>
           ))}
         </ul>
@@ -73,9 +73,9 @@ export function ApiStatus() {
 
 function StatusBadge({ state }: { state: State }) {
   const map = {
-    loading: { label: "Vérification…", cls: "bg-surface text-muted" },
-    ok: { label: "API en ligne", cls: "bg-positive/10 text-positive" },
-    error: { label: "API hors ligne", cls: "bg-negative/10 text-negative" },
+    loading: { label: "Checking…", cls: "bg-surface text-muted" },
+    ok: { label: "API online", cls: "bg-positive/10 text-positive" },
+    error: { label: "API offline", cls: "bg-negative/10 text-negative" },
   } as const;
   const { label, cls } = map[state.kind];
   return <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${cls}`}>{label}</span>;

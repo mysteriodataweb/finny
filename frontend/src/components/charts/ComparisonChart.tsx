@@ -10,8 +10,8 @@ const H = 220;
 
 /** Date courte pour l'axe (heure du Maroc) : évite les chevauchements sur mobile. */
 function axisDate(iso: string, dateOnly: boolean): string {
-  if (dateOnly) return new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" });
-  return new Date(iso).toLocaleString("fr-FR", { timeZone: "Africa/Casablanca", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+  if (dateOnly) return new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-US", { day: "2-digit", month: "short", year: "numeric" });
+  return new Date(iso).toLocaleString("en-US", { timeZone: "Africa/Casablanca", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 const M = { top: 12, right: 64, bottom: 24, left: 40 };
 const COLORS = { a: "var(--series-1)", b: "var(--series-2)" } as const;
@@ -106,7 +106,7 @@ export function ComparisonChart({ points: raw, labels, dateOnly = false, emptyTe
   return (
     <div ref={ref}>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <ul className="flex gap-4" aria-label="Légende">
+        <ul className="flex gap-4" aria-label="Legend">
           {SERIES.map((s) => (
             <li key={s.key} className="flex items-center gap-1.5 text-muted">
               <svg width="16" height="4" aria-hidden>
@@ -117,7 +117,7 @@ export function ComparisonChart({ points: raw, labels, dateOnly = false, emptyTe
           ))}
         </ul>
         <button type="button" onClick={() => setTable((v) => !v)} className="text-accent hover:underline" aria-pressed={table}>
-          {table ? "Voir le graphique" : "Voir le tableau"}
+          {table ? "View chart" : "View table"}
         </button>
       </div>
 
@@ -126,7 +126,7 @@ export function ComparisonChart({ points: raw, labels, dateOnly = false, emptyTe
           <table className="w-full text-left text-xs tabular-nums">
             <thead className="text-muted">
               <tr>
-                <th className="py-1 font-medium">{dateOnly ? "Date" : "Date (heure du Maroc)"}</th>
+                <th className="py-1 font-medium">{dateOnly ? "Date" : "Date (Morocco time)"}</th>
                 <th className="py-1 text-right font-medium">{labels.a}</th>
                 <th className="py-1 text-right font-medium">{labels.b}</th>
               </tr>
@@ -149,7 +149,7 @@ export function ComparisonChart({ points: raw, labels, dateOnly = false, emptyTe
             height={H}
             role="img"
             tabIndex={0}
-            aria-label={`Base 100 : ${labels.a} ${formatNumber(last.a)}, ${labels.b} ${formatNumber(last.b)} au ${fmt(last.iso)}. Flèches gauche/droite pour parcourir.`}
+            aria-label={`Base 100: ${labels.a} ${formatNumber(last.a)}, ${labels.b} ${formatNumber(last.b)} on ${fmt(last.iso)}. Use left/right arrows to browse.`}
             onPointerMove={onMove}
             onPointerLeave={() => setHover(null)}
             onKeyDown={onKey}

@@ -13,7 +13,7 @@ export function NewsList({ limit = 6, category = "general", showSummary = false 
 
   return (
     <div>
-      {data && data.length === 0 && <p className="py-6 text-center text-sm text-muted">Aucune actualité renvoyée par le fournisseur pour le moment.</p>}
+      {data && data.length === 0 && <p className="py-6 text-center text-sm text-muted">No news returned by the provider right now.</p>}
       {data && data.length > 0 && (
         <ul className="divide-y divide-border">
           {data.map((n) => (
@@ -28,11 +28,11 @@ export function NewsList({ limit = 6, category = "general", showSummary = false 
                   <p className="text-sm font-medium leading-snug group-hover:text-accent">{n.headline}</p>
                   {showSummary && n.summary && <p className="mt-1 line-clamp-2 text-xs text-muted">{n.summary}</p>}
                   <p className="mt-1 text-[11px] text-muted">
-                    {n.publisher ?? "Éditeur inconnu"} · {formatDateTime(n.published_at)}
+                    {n.publisher ?? "Unknown publisher"} · {formatDateTime(n.published_at)}
                     {n.related_symbols.length > 0 && ` · ${n.related_symbols.slice(0, 4).join(", ")}`}
                   </p>
                 </div>
-                {n.url && <ExternalLink className="mt-0.5 size-3.5 shrink-0 text-muted" aria-label="Ouvrir l'article" />}
+                {n.url && <ExternalLink className="mt-0.5 size-3.5 shrink-0 text-muted" aria-label="Open article" />}
               </a>
             </li>
           ))}

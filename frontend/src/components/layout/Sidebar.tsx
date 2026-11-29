@@ -17,7 +17,7 @@ export function Sidebar() {
         <span className="hidden text-base font-semibold xl:inline">Finny Guard</span>
       </Link>
 
-      <nav aria-label="Navigation principale" className="flex flex-1 flex-col gap-1 overflow-y-auto px-3">
+      <nav aria-label="Main navigation" className="flex flex-1 flex-col gap-1 overflow-y-auto px-3">
         {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
           const active = isActive(pathname, href);
           return (

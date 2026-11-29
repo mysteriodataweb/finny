@@ -45,18 +45,18 @@ export function ChainSubmit({ allocations, rationale }: { allocations: Allocatio
           onClick={() => setStep("confirm")}
           className="mt-1 rounded-lg bg-burgundy px-3 py-1.5 text-xs font-medium text-white hover:bg-deep-red"
         >
-          {result || error ? "Réessayer sur Solana Devnet" : "Faire vérifier par Solana Devnet"}
+          {result || error ? "Retry on Solana Devnet" : "Verify on Solana Devnet"}
         </button>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs">L&apos;allocation sera publique et définitive sur Devnet. Aucun argent réel.</span>
+          <span className="text-xs">The allocation will be public and permanent on Devnet. No real money.</span>
           <button
             type="button"
             onClick={submit}
             disabled={step === "busy"}
             className="rounded-lg bg-burgundy px-3 py-1.5 text-xs font-medium text-white hover:bg-deep-red disabled:opacity-60"
           >
-            {step === "busy" ? "Envoi, jusqu'à 30 s…" : "Confirmer"}
+            {step === "busy" ? "Sending, up to 30 s…" : "Confirm"}
           </button>
           <button
             type="button"
@@ -64,7 +64,7 @@ export function ChainSubmit({ allocations, rationale }: { allocations: Allocatio
             disabled={step === "busy"}
             className="rounded-lg px-3 py-1.5 text-xs text-muted hover:bg-surface"
           >
-            Annuler
+            Cancel
           </button>
         </div>
       )}

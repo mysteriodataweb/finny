@@ -6,16 +6,16 @@ import type { AlertCheck, AlertCondition, MarketAlert } from "@/lib/api";
 import { ApiError, SOURCE_LABELS, apiDelete, apiGet, apiPost, formatDateTime, formatNumber } from "@/lib/api";
 
 const CONDITIONS: { value: AlertCondition; label: string; unit: string }[] = [
-  { value: "price_above", label: "Cours ≥", unit: "prix" },
-  { value: "price_below", label: "Cours ≤", unit: "prix" },
-  { value: "change_pct_up", label: "Hausse du jour ≥", unit: "%" },
-  { value: "change_pct_down", label: "Baisse du jour ≥", unit: "%" },
+  { value: "price_above", label: "Price ≥", unit: "price" },
+  { value: "price_below", label: "Price ≤", unit: "price" },
+  { value: "change_pct_up", label: "Daily gain ≥", unit: "%" },
+  { value: "change_pct_down", label: "Daily loss ≥", unit: "%" },
 ];
 const CHECK_EVERY_MS = 300_000; // 5 min : cotations Finnhub (60 requêtes/min), aucun crédit Twelve Data
 const RETRY_MS = 75_000; // vérification reportée par le backend (quota) : nouvel essai après ~1 min
 
 function errorText(e: unknown): string {
-  if (e instanceof ApiError) return e.status === 429 ? `Quota atteint, réessayer dans ${e.retryAfter ?? 60} s.` : e.message;
+  if (e instanceof ApiError) return e.status === 429 ? `Quota reached, try again in ${e.retryAfter ?? 60} s.` : e.message;
   return String(e);
 }
 
@@ -47,7 +47,7 @@ export function AlertsPanel({ compact = false }: { compact?: boolean }) {
       await load();
       return result.remarks.some((r) => r.includes("reportée")) ? RETRY_MS : CHECK_EVERY_MS;
     } catch (e) {
-      setError(`Vérification impossible : ${errorText(e)}`);
+      setError(`Check failed: ${errorText(e)}`);
       return e instanceof ApiError && e.retryAfter ? e.retryAfter * 1000 : CHECK_EVERY_MS;
     }
   }, [load]);
@@ -70,7 +70,7 @@ export function AlertsPanel({ compact = false }: { compact?: boolean }) {
     event.preventDefault();
     const threshold = Number(form.threshold.replace(",", "."));
     if (!form.symbol.trim() || !Number.isFinite(threshold) || threshold <= 0) {
-      setError("Indiquez un symbole et un seuil strictement positif.");
+      setError("Enter a symbol and a threshold above zero.");
       return;
     }
     setBusy(true);
@@ -102,8 +102,8 @@ export function AlertsPanel({ compact = false }: { compact?: boolean }) {
       {!compact && (
         <form onSubmit={submit} className="mb-4 grid grid-cols-2 gap-2">
           <input
-            aria-label="Symbole"
-            placeholder="Symbole (AAPL)"
+            aria-label="Symbol"
+            placeholder="Symbol (AAPL)"
             value={form.symbol}
             onChange={(e) => setForm({ ...form, symbol: e.target.value.toUpperCase() })}
             maxLength={15}
@@ -122,8 +122,8 @@ export function AlertsPanel({ compact = false }: { compact?: boolean }) {
             ))}
           </select>
           <input
-            aria-label="Seuil"
-            placeholder="Seuil"
+            aria-label="Threshold"
+            placeholder="Threshold"
             inputMode="decimal"
             value={form.threshold}
             onChange={(e) => setForm({ ...form, threshold: e.target.value })}
@@ -134,14 +134,14 @@ export function AlertsPanel({ compact = false }: { compact?: boolean }) {
             disabled={busy}
             className="rounded-lg bg-burgundy px-3 py-1.5 text-sm font-medium text-white hover:bg-deep-red disabled:opacity-60"
           >
-            Créer
+            Create
           </button>
         </form>
       )}
 
       {shown && shown.length === 0 && (
         <p className="py-4 text-center text-sm text-muted">
-          Aucune alerte configurée.{compact && " Créez-en une dans Market Intelligence."}
+          No alerts configured.{compact && " Create one in Market Intelligence."}
         </p>
       )}
       {shown && shown.length > 0 && (
@@ -155,24 +155,24 @@ export function AlertsPanel({ compact = false }: { compact?: boolean }) {
                 {a.status === "triggered" ? (
                   <p className="flex items-center gap-1 text-[11px] font-medium text-accent">
                     <BellRing className="size-3" aria-hidden />
-                    Déclenchée {formatDateTime(a.triggered_at)} : {formatNumber(a.triggered_value)}
+                    Triggered {formatDateTime(a.triggered_at)}: {formatNumber(a.triggered_value)}
                     {a.condition.startsWith("change") ? " %" : ""} ({SOURCE_LABELS[a.triggered_source ?? ""] ?? a.triggered_source})
                   </p>
                 ) : (
                   <p className="text-[11px] text-muted">
-                    {a.status === "active" ? "Active" : "Désactivée"}
-                    {a.last_checked_at && ` · vérifiée ${formatDateTime(a.last_checked_at)}`}
+                    {a.status === "active" ? "Active" : "Disabled"}
+                    {a.last_checked_at && ` · checked ${formatDateTime(a.last_checked_at)}`}
                   </p>
                 )}
               </div>
               {!compact && (
                 <div className="flex shrink-0 gap-1">
                   {a.status !== "active" && (
-                    <button type="button" title="Réarmer" aria-label="Réarmer l'alerte" onClick={() => act(() => apiPost(`/api/alerts/${a.id}/rearm`, {}))} className="rounded-md p-1 text-muted hover:bg-surface hover:text-foreground">
+                    <button type="button" title="Re-arm" aria-label="Re-arm alert" onClick={() => act(() => apiPost(`/api/alerts/${a.id}/rearm`, {}))} className="rounded-md p-1 text-muted hover:bg-surface hover:text-foreground">
                       <RotateCcw className="size-3.5" />
                     </button>
                   )}
-                  <button type="button" title="Supprimer" aria-label="Supprimer l'alerte" onClick={() => act(() => apiDelete(`/api/alerts/${a.id}`))} className="rounded-md p-1 text-muted hover:bg-surface hover:text-negative">
+                  <button type="button" title="Delete" aria-label="Delete alert" onClick={() => act(() => apiDelete(`/api/alerts/${a.id}`))} className="rounded-md p-1 text-muted hover:bg-surface hover:text-negative">
                     <Trash2 className="size-3.5" />
                   </button>
                 </div>
@@ -182,12 +182,12 @@ export function AlertsPanel({ compact = false }: { compact?: boolean }) {
         </ul>
       )}
 
-      {alerts === null && !error && <p className="py-4 text-center text-sm text-muted">Chargement des alertes…</p>}
+      {alerts === null && !error && <p className="py-4 text-center text-sm text-muted">Loading alerts…</p>}
       {error && <p className={`text-xs ${alerts ? "mt-3 text-muted" : "py-4 text-center text-negative"}`}>{error}</p>}
       {!compact && lastCheck && (
         <p className="mt-2 text-[11px] text-muted">
-          Dernière vérification {formatDateTime(lastCheck.checked_at)} sur les cours différés Finnhub
-          {lastCheck.remarks.length > 0 && ` · ${lastCheck.remarks.map((r) => r.replace(/\.$/, "")).join(" ; ")}`}. Notification Telegram : Phase 8.
+          Last check {formatDateTime(lastCheck.checked_at)} on delayed Finnhub prices
+          {lastCheck.remarks.length > 0 && ` · ${lastCheck.remarks.map((r) => r.replace(/\.$/, "")).join(" ; ")}`}.
         </p>
       )}
     </div>

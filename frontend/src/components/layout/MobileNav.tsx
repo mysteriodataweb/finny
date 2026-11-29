@@ -17,7 +17,7 @@ export function MobileNav() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label="Ouvrir le menu"
+        aria-label="Open menu"
         aria-expanded={open}
         className="grid size-10 place-items-center rounded-full bg-surface"
       >
@@ -26,9 +26,9 @@ export function MobileNav() {
 
       {open && (
         <div className="fixed inset-0 z-50 flex">
-          <button type="button" aria-label="Fermer le menu" className="absolute inset-0 bg-black/40" onClick={close} />
+          <button type="button" aria-label="Close menu" className="absolute inset-0 bg-black/40" onClick={close} />
           <nav
-            aria-label="Navigation principale"
+            aria-label="Main navigation"
             className="relative flex w-72 max-w-[85%] flex-col gap-1 overflow-y-auto bg-sidebar p-4 text-white"
           >
             <div className="mb-6 flex items-center justify-between px-2">
@@ -38,7 +38,7 @@ export function MobileNav() {
               <button
                 type="button"
                 onClick={close}
-                aria-label="Fermer le menu"
+                aria-label="Close menu"
                 className="grid size-9 place-items-center rounded-full hover:bg-white/10"
               >
                 <X className="size-5" />

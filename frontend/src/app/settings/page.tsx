@@ -11,11 +11,11 @@ export default function SettingsPage() {
     <>
       <PageHeader item={getNavItem("/settings")} />
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card title="Apparence">
+        <Card title="Appearance">
           <div className="flex items-center justify-between gap-4 rounded-xl bg-surface p-4">
             <div>
-              <p className="text-sm font-medium">Thème clair / sombre</p>
-              <p className="text-xs text-muted">Votre choix est mémorisé dans ce navigateur.</p>
+              <p className="text-sm font-medium">Light / dark theme</p>
+              <p className="text-xs text-muted">Your choice is saved in this browser.</p>
             </div>
             <ThemeToggle />
           </div>
@@ -23,29 +23,29 @@ export default function SettingsPage() {
 
         <ApiStatus />
 
-        <Card title="Profil et préférences">
+        <Card title="Profile and preferences">
           <EmptyState
             icon={UserRound}
-            title="Profil pas encore disponible"
-            text="Tolérance au risque, actifs suivis et préférences seront enregistrés en base de données."
+            title="Profile not available yet"
+            text="Risk tolerance, followed assets and preferences will be stored in the database."
             phase="2c"
           />
         </Card>
 
-        <Card title="Langue">
+        <Card title="Language">
           <EmptyState
             icon={Languages}
-            title="Détection automatique"
-            text="Finny répondra en français ou en anglais selon la langue utilisée."
+            title="Automatic detection"
+            text="Finny replies in English or French, depending on the language you use."
             phase="5"
           />
         </Card>
 
-        <Card title="Sécurité" className="lg:col-span-2">
+        <Card title="Security" className="lg:col-span-2">
           <EmptyState
             icon={ShieldCheck}
-            title="Authentification à venir"
-            text="Une connexion sécurisée sera ajoutée avant tout déploiement public avec des données personnelles."
+            title="Optional authentication"
+            text="Password login is available and can be enabled on the server."
             phase="9"
           />
         </Card>

@@ -107,5 +107,5 @@ def latest(db: Db):
 def by_date(day: Annotated[date, Path()], db: Db):
     r = daily.get(db, day)
     if r is None:
-        raise HTTPException(404, detail="Aucun rapport à cette date.")
+        raise HTTPException(404, detail="No report for this date.")
     return ReportOut(**_summary(r).model_dump(), content=r.content, summary=r.summary or {})

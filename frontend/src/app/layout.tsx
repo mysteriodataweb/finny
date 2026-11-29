@@ -17,7 +17,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Finny Guard",
-  description: "Apprendre la finance et vérifier ses décisions virtuelles avec l'IA et Solana (Devnet)",
+  description: "Learn finance and verify virtual decisions with AI and Solana (Devnet)",
 };
 
 // Applique le thème choisi avant l'affichage (évite un flash clair → sombre).
@@ -26,7 +26,7 @@ const themeScript = `try{if(localStorage.getItem("finny-theme")==="dark")documen
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="fr"
+      lang="en"
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
@@ -42,8 +42,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <AuthGate>{children}</AuthGate>
             </main>
             <footer className="text-xs text-muted">
-              Finny Guard est un outil pédagogique. Portefeuille strictement virtuel — aucune transaction réelle,
-              aucun conseil en investissement.
+              Finny Guard is an educational tool. Strictly virtual portfolio — no real transactions,
+              no investment advice.
             </footer>
           </div>
         </div>

@@ -41,17 +41,17 @@ export function OrdersList({ portfolioId, orders, cancellable = false, onChange,
           <li key={o.id} className="flex items-start justify-between gap-3 py-2.5 first:pt-0">
             <div className="min-w-0 text-sm">
               <p>
-                <span className={o.side === "buy" ? "font-semibold text-positive" : "font-semibold text-negative"}>{o.side === "buy" ? "Achat" : "Vente"}</span>{" "}
+                <span className={o.side === "buy" ? "font-semibold text-positive" : "font-semibold text-negative"}>{o.side === "buy" ? "Buy" : "Sell"}</span>{" "}
                 <span className="font-semibold">{formatNumber(o.quantity, 6)} {o.symbol}</span> · {ORDER_TYPE_LABELS[o.order_type]}
-                {o.trigger_price !== null && ` à ${formatPrice(o.trigger_price, "USD")}`}
-                {o.decided_by === "ai" && <span className="ml-1 text-xs text-accent">(proposé par l&apos;IA)</span>}
+                {o.trigger_price !== null && ` at ${formatPrice(o.trigger_price, "USD")}`}
+                {o.decided_by === "ai" && <span className="ml-1 text-xs text-accent">(proposed by the AI)</span>}
               </p>
               {o.status === "executed" ? (
                 <p className="text-[11px] text-muted">
-                  {formatDateTime(o.executed_at)} · prix {formatPrice(o.executed_price, "USD")} (observé {formatPrice(o.observed_price, "USD")},{" "}
+                  {formatDateTime(o.executed_at)} · price {formatPrice(o.executed_price, "USD")} (observed {formatPrice(o.observed_price, "USD")},{" "}
                   {SOURCE_LABELS[o.price_source ?? ""] ?? o.price_source}) · frais {formatPrice(o.fees, "USD")}
                   {o.realized_pnl !== null && (
-                    <span className={o.realized_pnl >= 0 ? "text-positive" : "text-negative"}> · résultat {formatPrice(o.realized_pnl, "USD")}</span>
+                    <span className={o.realized_pnl >= 0 ? "text-positive" : "text-negative"}> · result {formatPrice(o.realized_pnl, "USD")}</span>
                   )}
                 </p>
               ) : (
@@ -64,7 +64,7 @@ export function OrdersList({ portfolioId, orders, cancellable = false, onChange,
             <div className="flex shrink-0 items-center gap-1">
               <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ${STATUS_CLS[o.status]}`}>{STATUS_LABELS[o.status]}</span>
               {cancellable && o.status === "pending" && (
-                <button type="button" onClick={() => cancel(o.id)} aria-label="Annuler l'ordre" title="Annuler" className="rounded-md p-1 text-muted hover:bg-surface hover:text-negative">
+                <button type="button" onClick={() => cancel(o.id)} aria-label="Cancel order" title="Cancel" className="rounded-md p-1 text-muted hover:bg-surface hover:text-negative">
                   <X className="size-3.5" />
                 </button>
               )}

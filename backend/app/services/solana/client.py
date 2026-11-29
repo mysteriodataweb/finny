@@ -88,16 +88,16 @@ class SolanaClient:
             body = response.json()
         except (httpx.HTTPError, ValueError) as exc:
             # Sans l'URL : elle peut contenir la clé d'un fournisseur RPC.
-            raise SolanaUnknown(f"RPC Solana injoignable ({type(exc).__name__}).") from None
+            raise SolanaUnknown(f"Solana RPC unreachable ({type(exc).__name__}).") from None
         if "result" not in body:
             error = body.get("error") or {}
-            raise SolanaError(f"RPC Solana : {str(error.get('message', 'réponse inattendue'))[:200]}")
+            raise SolanaError(f"Solana RPC: {str(error.get('message', 'unexpected response'))[:200]}")
         return body["result"]
 
     async def check_devnet(self) -> None:
         if not self._devnet_ok:
             if await self._rpc("getGenesisHash") != DEVNET_GENESIS:
-                raise SolanaError("Le RPC configuré n'est pas Devnet : opération refusée.")
+                raise SolanaError("The configured RPC is not Devnet: operation refused.")
             self._devnet_ok = True
 
     async def _account(self, address: str) -> dict | None:
@@ -109,7 +109,7 @@ class SolanaClient:
         if account is None:
             return None
         if account["owner"] != self.program_id:
-            raise SolanaError("Ce compte n'appartient pas au programme risk_guard.")
+            raise SolanaError("This account does not belong to the risk_guard program.")
         return base64.b64decode(account["data"][0])
 
     # ------------------------------------------------------------------ lecture
@@ -143,7 +143,7 @@ class SolanaClient:
         except ValueError as exc:
             raise SolanaError(str(exc)) from exc
         if (found.decision_hash, found.nonce, found.policy) != (decision_hash(lines), nonce, self.policy_address):
-            raise SolanaError("La décision on-chain ne correspond pas à l'allocation envoyée.")
+            raise SolanaError("The on-chain decision does not match the submitted allocation.")
         return found
 
     # ------------------------------------------------------------------ écriture
@@ -175,11 +175,11 @@ class SolanaClient:
             except SolanaError:
                 status = None  # nouvel essai jusqu'au délai
             if status and status.get("err"):
-                raise SolanaError(f"Transaction refusée par Solana : {str(status['err'])[:200]}")
+                raise SolanaError(f"Transaction refused by Solana: {str(status['err'])[:200]}")
             if status and status.get("confirmationStatus") in ("confirmed", "finalized"):
                 return
             if loop.time() >= deadline:
-                raise SolanaUnknown("Confirmation Solana non reçue dans le délai.")
+                raise SolanaUnknown("Solana confirmation not received in time.")
             await asyncio.sleep(self._poll_s)
 
     async def submit(self, prepared: Prepared, lines: Lines) -> rg.DecisionAccount:
@@ -192,7 +192,7 @@ class SolanaClient:
             if found is not None:
                 return found
             await asyncio.sleep(self._poll_s)
-        raise SolanaUnknown("Transaction confirmée, mais la décision n'est pas encore lisible.")
+        raise SolanaUnknown("Transaction confirmed, but the decision is not readable yet.")
 
     async def initialize_policy(self, max_asset_bps: int) -> str:
         raw, signature, _ = await self._sign(rg.initialize_policy(self._key.pubkey(), self._program, max_asset_bps))

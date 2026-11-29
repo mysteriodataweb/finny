@@ -69,7 +69,7 @@ function LoginScreen({ configured, onLogged }: { configured: boolean; onLogged: 
       setPassword("");
       onLogged();
     } catch (e) {
-      setError(e instanceof ApiError ? (e.status === 429 ? "Trop d'essais : patientez une minute." : e.message) : String(e));
+      setError(e instanceof ApiError ? (e.status === 429 ? "Too many attempts: wait a minute." : e.message) : String(e));
     } finally {
       setBusy(false);
     }
@@ -83,14 +83,14 @@ function LoginScreen({ configured, onLogged }: { configured: boolean; onLogged: 
             <Lock className="size-5" aria-hidden />
           </div>
           <div>
-            <h1 className="text-lg font-semibold">Connexion à Finny Guard</h1>
-            <p className="text-xs text-muted">Accès privé à votre assistant.</p>
+            <h1 className="text-lg font-semibold">Sign in to Finny Guard</h1>
+            <p className="text-xs text-muted">Private access to your assistant.</p>
           </div>
         </div>
         {configured ? (
           <>
             <label className="flex flex-col gap-1 text-xs text-muted">
-              Mot de passe
+              Password
               <input
                 type="password"
                 autoComplete="current-password"
@@ -101,11 +101,11 @@ function LoginScreen({ configured, onLogged }: { configured: boolean; onLogged: 
               />
             </label>
             <button type="submit" disabled={busy} className="mt-4 w-full rounded-xl bg-burgundy px-4 py-2 text-sm font-medium text-white hover:bg-deep-red disabled:opacity-60">
-              {busy ? "Connexion…" : "Se connecter"}
+              {busy ? "Signing in…" : "Sign in"}
             </button>
           </>
         ) : (
-          <p className="text-sm text-negative">Le serveur n&apos;a pas de mot de passe configuré (FINNY_ACCESS_PASSWORD) : accès fermé par sécurité.</p>
+          <p className="text-sm text-negative">No password is configured on the server (FINNY_ACCESS_PASSWORD): access is closed for safety.</p>
         )}
         {error && <p className="mt-3 text-xs text-negative">{error}</p>}
       </form>

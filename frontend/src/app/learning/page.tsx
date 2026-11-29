@@ -6,12 +6,12 @@ import { getNavItem } from "@/lib/nav";
 
 // Thèmes du doc 3 (Learning Assistant).
 const SUGGESTIONS = [
-  "C'est quoi une action, simplement ?",
-  "Quelle différence entre une action et un ETF ?",
-  "Comment fonctionnent les obligations et les taux d'intérêt ?",
-  "C'est quoi un dividende ?",
-  "Explique-moi l'analyse fondamentale et l'analyse technique.",
-  "Comment gérer le risque quand on débute ?",
+  "What is a stock, in simple terms?",
+  "What is the difference between a stock and an ETF?",
+  "How do bonds and interest rates work?",
+  "What is a dividend?",
+  "Explain fundamental and technical analysis.",
+  "How should a beginner manage risk?",
   "What is diversification and why does it matter?",
 ];
 
@@ -20,11 +20,11 @@ export default function LearningPage() {
     <>
       <PageHeader item={{ ...getNavItem("/learning"), phase: "—" }} />
       <div className="flex flex-col gap-6">
-        <Card title="Parcours de cours : du débutant à l'avancé">
+        <Card title="Learning path: from beginner to advanced">
           <LearningCatalog />
         </Card>
-        <Card title="Posez votre question">
-          <ChatPanel suggestions={SUGGESTIONS} placeholder="Bourse, ETF, obligations, dividendes, risques… (français ou anglais)" />
+        <Card title="Ask your question">
+          <ChatPanel suggestions={SUGGESTIONS} placeholder="Stocks, ETFs, bonds, dividends, risk… (English or French)" />
         </Card>
       </div>
     </>

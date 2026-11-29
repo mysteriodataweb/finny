@@ -7,10 +7,10 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { getNavItem } from "@/lib/nav";
 
 const SUGGESTIONS = [
-  "Comment se porte NVIDIA sur le dernier mois ? Chiffres clés et risques.",
-  "Résume l'état des marchés américains aujourd'hui.",
-  "Quels indicateurs économiques surveiller en ce moment et pourquoi ?",
-  "Y a-t-il des mouvements inhabituels sur les marchés ? Quelles causes possibles ?",
+  "How has NVIDIA done over the last month? Key figures and risks.",
+  "Summarize the state of US markets today.",
+  "Which economic indicators matter right now, and why?",
+  "Are there any unusual market movements? What are the possible causes?",
   "What happened to Apple stock over the last 3 months?",
   "Avec mon portefeuille virtuel, quel ordre prudent me proposerais-tu ? (simulation)",
 ];
@@ -20,20 +20,20 @@ export default function IntelligencePage() {
     <>
       <PageHeader item={{ ...getNavItem("/intelligence"), phase: "—" }} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <Card title="Analyste IA">
+        <Card title="AI analyst">
           <ChatPanel
             suggestions={SUGGESTIONS}
-            placeholder="Demandez une analyse : une action, le marché, un indicateur… (français ou anglais)"
+            placeholder="Ask for an analysis: a stock, the market, an indicator… (English or French)"
           />
         </Card>
         <div className="flex min-w-0 flex-col gap-6">
-          <Card title="Mouvements détectés">
+          <Card title="Detected movements">
             <MovementsList />
           </Card>
-          <Card title="Publications de résultats">
+          <Card title="Earnings releases">
             <EarningsList />
           </Card>
-          <Card title="Alertes">
+          <Card title="Alerts">
             <AlertsPanel />
           </Card>
         </div>

@@ -28,7 +28,7 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      aria-label={dark ? "Passer en mode clair" : "Passer en mode sombre"}
+      aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
       className="grid size-10 place-items-center rounded-full bg-surface text-foreground transition-colors hover:bg-border"
     >
       {dark ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}

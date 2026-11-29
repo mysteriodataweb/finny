@@ -8,11 +8,11 @@ import { SourceLine } from "../market/FreshnessBadge";
 import { StatusMessage } from "../market/StatusMessage";
 
 const KIND_LABELS: Record<MovementSignal["kind"], string> = {
-  large_gain: "Forte hausse",
-  large_loss: "Forte baisse",
-  unusual_move: "Inhabituel",
-  volatility_spike: "Volatilité ↑",
-  volatility_drop: "Volatilité ↓",
+  large_gain: "Large gain",
+  large_loss: "Large loss",
+  unusual_move: "Unusual",
+  volatility_spike: "Volatility ↑",
+  volatility_drop: "Volatility ↓",
 };
 
 function SignalChip({ signal }: { signal: MovementSignal }) {
@@ -58,19 +58,19 @@ export function MovementsList({ onlySignals = false }: { onlySignals?: boolean }
           <Activity className="mb-2 size-5 text-muted" aria-hidden />
           {analysed.length > 0 ? (
             <>
-              <p className="text-sm font-medium">Aucun mouvement inhabituel</p>
+              <p className="text-sm font-medium">No unusual movements</p>
               <p className="mt-1 max-w-xs text-xs text-muted">
-                Sur la dernière séance de : {analysed.map((r) => r.symbol).join(", ")}.
+                In the last session for: {analysed.map((r) => r.symbol).join(", ")}.
               </p>
             </>
           ) : (
-            <p className="text-sm font-medium">Analyse en attente</p>
+            <p className="text-sm font-medium">Analysis pending</p>
           )}
         </div>
       )}
       {onlySignals && pending.length > 0 && (
         <p className="mt-2 text-center text-[11px] text-muted">
-          Pas encore analysé(s) : {pending.map((r) => r.symbol).join(", ")} (quota du plan gratuit) — nouvel essai automatique dans ~1 min.
+          Not analyzed yet: {pending.map((r) => r.symbol).join(", ")} (free plan quota) — automatic retry in ~1 min.
         </p>
       )}
       {rows && rows.length > 0 && (
@@ -88,16 +88,16 @@ export function MovementsList({ onlySignals = false }: { onlySignals?: boolean }
                     </p>
                     {r.available ? (
                       <p className="text-[11px] text-muted">
-                        {r.last_bar_provisional ? "Dernier cours (séance en cours) du " : "Clôture du "}
+                        {r.last_bar_provisional ? "Last price (session in progress) on " : "Close on "}
                         {formatDate(r.last_date)} : {formatPrice(r.last_close, r.currency)}
                       </p>
                     ) : r.deferred ? (
                       <p className="text-[11px] text-muted" title={r.note ?? undefined}>
-                        En attente : analyse reportée pour préserver le quota gratuit, nouvel essai automatique.
+                        Pending: analysis postponed to protect the free quota, automatic retry.
                       </p>
                     ) : (
                       <p className="flex items-center gap-1 text-[11px] text-negative">
-                        <AlertTriangle className="size-3" aria-hidden /> Indisponible : {r.note}
+                        <AlertTriangle className="size-3" aria-hidden /> Unavailable: {r.note}
                       </p>
                     )}
                   </div>
@@ -128,11 +128,11 @@ export function MovementsList({ onlySignals = false }: { onlySignals?: boolean }
                 )}
                 {!onlySignals && r.available && r.volatility_ratio !== null && (
                   <p className="mt-1 text-[11px] text-muted">
-                    Score z {formatNumber(r.zscore, 1)} · volatilité 5 j / référence ×{formatNumber(r.volatility_ratio, 1)}
+                    Z-score {formatNumber(r.zscore, 1)} · 5-day volatility / reference ×{formatNumber(r.volatility_ratio, 1)}
                   </p>
                 )}
                 {r.last_bar_provisional && r.signals.length > 0 && (
-                  <p className="mt-1 text-[11px] text-amber-700 dark:text-amber-300">Séance en cours : signal à confirmer à la clôture.</p>
+                  <p className="mt-1 text-[11px] text-amber-700 dark:text-amber-300">Session in progress: signal to be confirmed at the close.</p>
                 )}
               </li>
             );
@@ -144,8 +144,8 @@ export function MovementsList({ onlySignals = false }: { onlySignals?: boolean }
         <>
           <SourceLine provenance={firstAvailable.provenance} className="mt-2" />
           <p className="mt-1 text-[11px] text-muted">
-            Calculs Finny (Python) : variation ≥ ±3 %, score z ≥ 2,5, volatilité 5 j ×1,8 ou ×0,5. Seuils conventionnels, pas des
-            prévisions.
+            Finny calculations (Python): change ≥ ±3%, z-score ≥ 2.5, 5-day volatility ×1.8 or ×0.5. Conventional thresholds, not
+            forecasts.
           </p>
         </>
       )}

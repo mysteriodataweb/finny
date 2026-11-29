@@ -36,14 +36,14 @@ export function LessonQuiz({ slug, quiz }: { slug: string; quiz: QuizQuestion[] 
                   className={`flex items-center justify-between gap-2 rounded-xl border border-border px-3 py-2 text-left text-sm hover:bg-surface disabled:cursor-default ${state}`}
                 >
                   <span>{c}</span>
-                  {chosen !== null && correct && <CheckCircle2 className="size-4 shrink-0 text-positive" aria-label="Bonne réponse" />}
-                  {chosen !== null && picked && !correct && <XCircle className="size-4 shrink-0 text-negative" aria-label="Mauvaise réponse" />}
+                  {chosen !== null && correct && <CheckCircle2 className="size-4 shrink-0 text-positive" aria-label="Correct answer" />}
+                  {chosen !== null && picked && !correct && <XCircle className="size-4 shrink-0 text-negative" aria-label="Wrong answer" />}
                 </button>
               );
             })}
             {chosen !== null && (
               <p className={`text-xs ${chosen === q.answer ? "text-positive" : "text-negative"}`}>
-                {chosen === q.answer ? "Bonne réponse. " : "Pas tout à fait. "}
+                {chosen === q.answer ? "Correct. " : "Not quite. "}
                 <span className="text-muted">{q.why}</span>
               </p>
             )}
@@ -53,7 +53,7 @@ export function LessonQuiz({ slug, quiz }: { slug: string; quiz: QuizQuestion[] 
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
         <p className="text-sm">
-          {answered < quiz.length ? `${answered} / ${quiz.length} réponses` : `Score : ${score} / ${quiz.length}${score === quiz.length ? " — bravo !" : ""}`}
+          {answered < quiz.length ? `${answered} / ${quiz.length} answers` : `Score: ${score} / ${quiz.length}${score === quiz.length ? " — well done!" : ""}`}
         </p>
         <div className="flex gap-2">
           {answered > 0 && (
@@ -66,7 +66,7 @@ export function LessonQuiz({ slug, quiz }: { slug: string; quiz: QuizQuestion[] 
             onClick={() => toggle(slug, !isDone)}
             className={`rounded-lg px-3 py-1.5 text-xs font-medium ${isDone ? "bg-surface text-foreground" : "bg-burgundy text-white hover:bg-deep-red"}`}
           >
-            {isDone ? "Chapitre terminé ✓ (annuler)" : "Marquer le chapitre comme terminé"}
+            {isDone ? "Chapter completed ✓ (undo)" : "Mark chapter as completed"}
           </button>
         </div>
       </div>

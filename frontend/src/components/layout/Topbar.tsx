@@ -17,8 +17,8 @@ export function Topbar() {
         <ThemeToggle />
         <Link
           href="/intelligence"
-          aria-label="Alertes de marché"
-          title="Alertes de marché (Market Intelligence)"
+          aria-label="Market alerts"
+          title="Market alerts (Market Intelligence)"
           className="grid size-10 place-items-center rounded-full bg-surface hover:bg-accent-soft"
         >
           <Bell className="size-[18px]" />

@@ -175,10 +175,10 @@ def test_chain_status(env):
     body = client.get("/api/guard/chain").json()
     assert body["ready"] and body["max_asset_bps"] == 3000 and body["policy_url"].endswith("?cluster=devnet")
     rpc.accounts.clear()
-    assert "politique" in client.get("/api/guard/chain").json()["message"]
+    assert "policy" in client.get("/api/guard/chain").json()["message"]
     rpc.deployed = False
     body = client.get("/api/guard/chain").json()
-    assert not body["ready"] and "pas déployé" in body["message"]
+    assert not body["ready"] and "not deployed" in body["message"]
 
 
 def test_not_configured(env):
@@ -279,7 +279,7 @@ def test_dropped_transaction_stays_pending_then_expires(env):
     assert client.post(url).json()["state"] == "pending"
     rpc.height = 151
     body = client.post(url).json()
-    assert body["state"] == "failed" and "expirée" in body["error"]
+    assert body["state"] == "failed" and "expired" in body["error"]
     assert len(rpc.sent) == 1  # jamais renvoyée
 
 
