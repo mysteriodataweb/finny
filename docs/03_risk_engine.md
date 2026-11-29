@@ -36,11 +36,20 @@ Le résultat contient le statut, **toutes** les raisons et les détails. Si une 
 - **Champs inconnus refusés** : l'IA ne peut pas envoyer `approved` ou `status`.
 - **Forme et règles séparées** : Pydantic vérifie la forme, le moteur revérifie tout indépendamment.
 
+## Intégration à l'agent Groq
+1. L'IA appelle l'outil `propose_allocation` (`backend/app/services/ai/tools.py`), sans effet et sans base.
+2. La forme est vérifiée, puis le Risk Engine décide. Un `REJECTED` est un résultat normal (`ok: true`) ;
+   `ok: false` veut dire que la proposition est mal formée.
+3. `agent.py` garde la proposition et la décision (2 au plus par réponse : l'IA peut corriger une fois).
+4. `POST /api/chat` les renvoie dans `allocations`, à côté de `proposals` (ordres virtuels).
+
+La clé de l'outil est `allocation_proposal`, car `agent.py` traite `proposal` comme un ordre virtuel.
+
 ## Limites et améliorations
 - Le moteur vérifie des pourcentages, pas les prix ni la qualité de l'analyse.
 - Le capital de 1 000 USD est une constante, pas encore utilisée (aucun portefeuille créé).
-- `propose_allocation` n'est pas branchée à Groq. Son résultat devra utiliser la clé `allocation_proposal` :
-  `agent.py` traite la clé `proposal` comme un ordre virtuel.
+- L'interface et Telegram n'affichent pas encore la décision structurée (seulement le texte de l'IA).
+  Le texte de l'IA peut se tromper : l'interface devra afficher le champ `decision`, seul fiable.
 - Le programme Solana devra reprendre les mêmes règles, avec des tests communs pour éviter les écarts.
 
 ## Erreur rencontrée

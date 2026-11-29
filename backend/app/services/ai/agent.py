@@ -21,6 +21,7 @@ MAX_TOOL_ROUNDS = 5
 MAX_HISTORY = 6            # derniers messages conservés (budget de tokens)
 MAX_HISTORY_CHARS = 1500   # par message d'historique
 MAX_PROPOSALS = 2          # propositions d'ordres virtuels par réponse
+MAX_ALLOCATIONS = 2        # allocations Finny Guard par réponse (une correction possible après un REJECTED)
 
 
 class LLM(Protocol):
@@ -52,6 +53,7 @@ class AgentAnswer:
     model: str
     tools_used: list[ToolTrace] = field(default_factory=list)
     proposals: list[dict] = field(default_factory=list)  # ordres virtuels PROPOSÉS, à confirmer par l'utilisateur
+    allocations: list[dict] = field(default_factory=list)  # {proposal, decision} : décision du Risk Engine
     prompt_tokens: int = 0
     completion_tokens: int = 0
 
@@ -124,6 +126,12 @@ class FinnyAgent:
                         result.proposals.append(outcome["proposal"])
                     else:
                         outcome = {"ok": False, "error": f"Au plus {MAX_PROPOSALS} propositions par réponse."}
+                if outcome.get("ok") and isinstance(outcome.get("allocation_proposal"), dict):
+                    if len(result.allocations) < MAX_ALLOCATIONS:
+                        result.allocations.append({"proposal": outcome["allocation_proposal"],
+                                                   "decision": outcome["decision"]})
+                    else:
+                        outcome = {"ok": False, "error": f"Au plus {MAX_ALLOCATIONS} allocations par réponse."}
                 messages.append({"role": "tool", "tool_call_id": call.id, "name": call.name,
                                  "content": serialize_result(outcome)})
         else:
