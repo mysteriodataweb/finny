@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   Newspaper,
   Settings,
+  ShieldCheck,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -29,6 +30,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/news", label: "Financial News", icon: Newspaper, phase: "3", description: "Actualités financières et indicateurs économiques." },
   { href: "/simulator", label: "Investment Simulator", icon: FlaskConical, phase: "6", description: "Ordres virtuels market, limit, stop loss et take profit." },
   { href: "/portfolio", label: "Virtual Portfolio", icon: Wallet, phase: "6", description: "Positions, gains et pertes, comparaison au S&P 500." },
+  { href: "/guard", label: "Finny Guard", icon: ShieldCheck, phase: "—", description: "L'IA propose une allocation, le Risk Engine l'approuve ou la rejette." },
   { href: "/backtesting", label: "Historical Backtesting", icon: History, phase: "6", description: "Tester une stratégie sur des données historiques réelles." },
   { href: "/learning", label: "Financial Learning", icon: BookOpen, phase: "5", description: "Questions sur la bourse, les ETF, les obligations…" },
   { href: "/reports", label: "Reports", icon: FileText, phase: "9", description: "Rapport financier quotidien de 20 h (heure du Maroc)." },
