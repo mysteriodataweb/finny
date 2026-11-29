@@ -1,0 +1,22 @@
+{
+  "max_asset_bps": 3000,
+  "asset_codes": {"BTC": 0, "ETH": 1, "SP500_ETF": 2, "CASH": 3},
+  "cases": [
+    {"name": "reference_accepted", "lines": [["BTC", 2500], ["ETH", 2500], ["SP500_ETF", 3000], ["CASH", 2000]], "status": "APPROVED", "reasons": [], "total_bps": 10000, "hash": "925521c3a2c2b0bc4ddb67d682b217bd4f85807f034defbee5748e01fcb5df7f"},
+    {"name": "reference_rejected", "lines": [["BTC", 4000], ["ETH", 2000], ["SP500_ETF", 4000]], "status": "REJECTED", "reasons": ["ASSET_LIMIT_EXCEEDED"], "total_bps": 10000, "hash": "b56cfeda4f027918f24891e5a6aa8cc30bb3df9e151c25454620c7466d390f82"},
+    {"name": "limit_exact", "lines": [["BTC", 3000], ["CASH", 7000]], "status": "APPROVED", "reasons": [], "total_bps": 10000},
+    {"name": "limit_plus_one", "lines": [["BTC", 3001], ["CASH", 6999]], "status": "REJECTED", "reasons": ["ASSET_LIMIT_EXCEEDED"], "total_bps": 10000},
+    {"name": "cash_only", "lines": [["CASH", 10000]], "status": "APPROVED", "reasons": [], "total_bps": 10000},
+    {"name": "zero_line", "lines": [["BTC", 0], ["CASH", 10000]], "status": "APPROVED", "reasons": [], "total_bps": 10000},
+    {"name": "total_minus_one", "lines": [["BTC", 2500], ["CASH", 7499]], "status": "REJECTED", "reasons": ["TOTAL_MISMATCH"], "total_bps": 9999},
+    {"name": "total_plus_one", "lines": [["BTC", 2500], ["CASH", 7501]], "status": "REJECTED", "reasons": ["TOTAL_MISMATCH"], "total_bps": 10001},
+    {"name": "negative_total_ok", "lines": [["BTC", -1], ["CASH", 10001]], "status": "REJECTED", "reasons": ["NEGATIVE_BPS"], "total_bps": 10000},
+    {"name": "duplicate_total_ok", "lines": [["BTC", 2500], ["BTC", 2500], ["ETH", 2000], ["SP500_ETF", 3000]], "status": "REJECTED", "reasons": ["DUPLICATE_ASSET"], "total_bps": 10000},
+    {"name": "duplicate_cash", "lines": [["CASH", 5000], ["CASH", 5000]], "status": "REJECTED", "reasons": ["DUPLICATE_ASSET"], "total_bps": 10000},
+    {"name": "unknown_asset", "lines": [["DOGE", 1000], ["CASH", 9000]], "status": "REJECTED", "reasons": ["UNKNOWN_ASSET"], "total_bps": 10000},
+    {"name": "unknown_over_limit", "lines": [["DOGE", 7000], ["BTC", 3000]], "status": "REJECTED", "reasons": ["UNKNOWN_ASSET", "ASSET_LIMIT_EXCEEDED"], "total_bps": 10000},
+    {"name": "several_reasons", "lines": [["BTC", 4000], ["DOGE", -5]], "status": "REJECTED", "reasons": ["ASSET_LIMIT_EXCEEDED", "UNKNOWN_ASSET", "NEGATIVE_BPS", "TOTAL_MISMATCH"], "total_bps": 3995},
+    {"name": "empty", "lines": [], "status": "REJECTED", "reasons": ["EMPTY_ALLOCATION"]},
+    {"name": "too_many", "lines": [["CASH", 0], ["CASH", 0], ["CASH", 0], ["CASH", 0], ["CASH", 0], ["CASH", 0], ["CASH", 0], ["CASH", 0], ["CASH", 0], ["CASH", 0], ["CASH", 0], ["CASH", 0], ["CASH", 0], ["CASH", 0], ["CASH", 0], ["CASH", 0], ["CASH", 0], ["CASH", 0], ["CASH", 0], ["CASH", 0], ["CASH", 0]], "status": "REJECTED", "reasons": ["TOO_MANY_LINES"]}
+  ]
+}
