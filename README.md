@@ -1,8 +1,9 @@
-# Finny
+# Finny Guard
 
 > **Reprendre le développement :** lire d'abord [`docs/ETAT_DU_PROJET.md`](docs/ETAT_DU_PROJET.md) (état, prochaine étape, commandes).
 
-Assistant financier personnel alimenté par l'IA : surveillance des marchés, actualités,
+Copilote financier pédagogique (ex-Finny) : propositions d'allocation de l'IA, contrôle Python et vérification
+indépendante sur **Solana Devnet** ([`docs/04_solana_backend.md`](docs/04_solana_backend.md)). Aussi : surveillance des marchés, actualités,
 indicateurs macroéconomiques, analyses pédagogiques et portefeuille **virtuel**
 (aucune transaction réelle).
 

@@ -14,7 +14,7 @@ export function Sidebar() {
         <span>
           F<span className="text-deep-red">.</span>
         </span>
-        <span className="hidden text-base font-semibold xl:inline">Finny</span>
+        <span className="hidden text-base font-semibold xl:inline">Finny Guard</span>
       </Link>
 
       <nav aria-label="Navigation principale" className="flex flex-1 flex-col gap-1 overflow-y-auto px-3">

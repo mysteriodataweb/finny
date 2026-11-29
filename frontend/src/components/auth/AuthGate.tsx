@@ -83,7 +83,7 @@ function LoginScreen({ configured, onLogged }: { configured: boolean; onLogged: 
             <Lock className="size-5" aria-hidden />
           </div>
           <div>
-            <h1 className="text-lg font-semibold">Connexion à Finny</h1>
+            <h1 className="text-lg font-semibold">Connexion à Finny Guard</h1>
             <p className="text-xs text-muted">Accès privé à votre assistant.</p>
           </div>
         </div>
