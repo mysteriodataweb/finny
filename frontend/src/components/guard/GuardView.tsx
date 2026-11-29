@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { StatusMessage } from "@/components/market/StatusMessage";
 import { ApiError, apiPost } from "@/lib/api";
-import type { GuardDecision, GuardPolicy } from "@/lib/guard";
+import type { AllocationLine, GuardDecision, GuardPolicy } from "@/lib/guard";
 import { formatBps } from "@/lib/guard";
 import { usePolling } from "@/lib/usePolling";
+import { ChainSubmit } from "./ChainSubmit";
 import { DecisionCard } from "./DecisionCard";
 
 const EXAMPLES: { label: string; values: Record<string, string> }[] = [
@@ -18,6 +19,7 @@ export function GuardView() {
   const { data: policy, error: policyError, loading } = usePolling<GuardPolicy>("/api/guard/policy");
   const [values, setValues] = useState<Record<string, string>>({});
   const [decision, setDecision] = useState<GuardDecision | null>(null);
+  const [sent, setSent] = useState<AllocationLine[] | null>(null); // saisie évaluée, en points de base entiers
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -40,6 +42,8 @@ export function GuardView() {
       .map(({ asset, text }) => ({ asset, bps: /^-?\d{1,15}$/.test(text) ? Number(text) : text }));
     try {
       setDecision(await apiPost<GuardDecision>("/api/guard/evaluate", { allocations }));
+      const lines = allocations.filter((l): l is AllocationLine => typeof l.bps === "number");
+      setSent(lines.length > 0 && lines.length === allocations.length ? lines : null);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : String(e));
     } finally {
@@ -99,6 +103,7 @@ export function GuardView() {
       <div aria-live="polite">
         {error && <p className="mt-3 text-sm text-negative">{error}</p>}
         {decision && <DecisionCard decision={decision} />}
+        {decision && sent && <ChainSubmit allocations={sent} />}
       </div>
     </form>
   );

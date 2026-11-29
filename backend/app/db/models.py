@@ -129,6 +129,12 @@ class AlertStatus(str, enum.Enum):
     DISABLED = "disabled"
 
 
+class ChainState(str, enum.Enum):
+    PENDING = "pending"      # transaction peut-être envoyée, résultat pas encore relu
+    CONFIRMED = "confirmed"  # décision relue sur Solana (APPROVED ou REJECTED)
+    FAILED = "failed"        # aucune décision valable sur Solana
+
+
 # --------------------------------------------------------------------------- mixins
 class Timestamps:
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -526,4 +532,37 @@ class MarketAlert(Base):
             "AND triggered_source IS NOT NULL)",
             name="triggered_has_observation",
         ),
+    )
+
+
+# --------------------------------------------------------------------------- Finny Guard (Solana Devnet)
+class GuardDecision(Base):
+    """Proposition soumise au programme risk_guard : détails hors chaîne + résultat relu sur la chaîne."""
+
+    __tablename__ = "guard_decisions"
+
+    id: Mapped[int] = mapped_column(BigInteger().with_variant(Integer, "sqlite"), primary_key=True)
+    request_id: Mapped[str] = mapped_column(String(36), unique=True)  # identifiant du clic : pas de double envoi
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    allocations: Mapped[list[Any]] = mapped_column(JSONB)
+    rationale: Mapped[str | None] = mapped_column(Text)  # texte de l'IA, jamais envoyé sur la chaîne
+    python_status: Mapped[str] = mapped_column(String(16))  # contrôle préliminaire
+    python_reasons: Mapped[list[Any]] = mapped_column(JSONB)
+    state: Mapped[ChainState] = mapped_column(str_enum(ChainState, "chain_state"))
+    chain_status: Mapped[str | None] = mapped_column(String(16))  # décision du programme Rust
+    chain_reasons: Mapped[list[Any] | None] = mapped_column(JSONB(none_as_null=True))
+    chain_max_asset_bps: Mapped[int | None] = mapped_column(Integer)
+    policy_version: Mapped[int | None] = mapped_column(BigInteger)
+    decision_hash: Mapped[str | None] = mapped_column(String(64))
+    chain_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    program_id: Mapped[str] = mapped_column(String(44))
+    policy_address: Mapped[str] = mapped_column(String(44))
+    nonce: Mapped[str] = mapped_column(String(20))  # u64 : dépasse BIGINT
+    decision_address: Mapped[str | None] = mapped_column(String(44))
+    signature: Mapped[str | None] = mapped_column(String(88))
+    last_valid_block_height: Mapped[int | None] = mapped_column(BigInteger)
+    error: Mapped[str | None] = mapped_column(String(300))
+
+    __table_args__ = (
+        CheckConstraint("(state = 'confirmed') = (chain_status IS NOT NULL)", name="confirmed_has_chain_status"),
     )

@@ -10,7 +10,7 @@ pub mod state;
 use rules::AllocationLine;
 use state::{Decision, Policy};
 
-declare_id!("55Z4f3t6czAerfZBVxsU5RJcWGkBeR1upv2UJAVzkwav");
+declare_id!("4GgmfZyJiZEsjX3RJ1udKsLbZvEyP68nkLNKU7FJyT38");
 
 pub const POLICY_SEED: &[u8] = b"policy";
 pub const DECISION_SEED: &[u8] = b"decision";

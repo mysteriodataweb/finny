@@ -1,5 +1,6 @@
 import { ChatPanel } from "@/components/chat/ChatPanel";
 import { GuardView } from "@/components/guard/GuardView";
+import { RecordedDecisions } from "@/components/guard/RecordedDecisions";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getNavItem } from "@/lib/nav";
@@ -19,6 +20,9 @@ export default function GuardPage() {
         </Card>
         <Card title="Demander une proposition à l'IA" className="min-w-0">
           <ChatPanel suggestions={SUGGESTIONS} placeholder="Demandez une allocation : l'IA propose, le Risk Engine décide." />
+        </Card>
+        <Card title="Décisions enregistrées sur Solana Devnet" className="min-w-0 lg:col-span-2">
+          <RecordedDecisions />
         </Card>
       </div>
     </>

@@ -7,6 +7,7 @@ import { Bot, Loader2, Send, UserRound, Wrench } from "lucide-react";
 import type { ChatMessage, ChatResponse, OrderProposal, ToolUsed } from "@/lib/api";
 import { ApiError, SOURCE_LABELS, apiPost } from "@/lib/api";
 import type { AllocationResult } from "@/lib/guard";
+import { ChainSubmit } from "@/components/guard/ChainSubmit";
 import { DecisionCard } from "@/components/guard/DecisionCard";
 import { ListenButton } from "./ListenButton";
 import { ProposalCard } from "./ProposalCard";
@@ -112,7 +113,12 @@ export function ChatPanel({ suggestions, placeholder }: { suggestions: string[];
                 </div>
               )}
               {e.proposals?.map((p, j) => <ProposalCard key={j} proposal={p} />)}
-              {e.allocations?.map((a, j) => <DecisionCard key={j} decision={a.decision} rationale={a.proposal.rationale} />)}
+              {e.allocations?.map((a, j) => (
+                <div key={j}>
+                  <DecisionCard decision={a.decision} rationale={a.proposal.rationale} />
+                  <ChainSubmit allocations={a.proposal.allocations} rationale={a.proposal.rationale} />
+                </div>
+              ))}
               {e.tools && e.tools.length > 0 && (
                 <div className="mt-3 flex flex-wrap gap-1.5 border-t border-border pt-2">
                   {e.tools.map((t, j) => (
