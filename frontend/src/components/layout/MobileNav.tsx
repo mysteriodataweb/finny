@@ -33,7 +33,7 @@ export function MobileNav() {
           >
             <div className="mb-6 flex items-center justify-between px-2">
               <span className="text-2xl font-bold">
-                F<span className="text-deep-red">.</span> <span className="text-base font-semibold">Finny</span>
+                F<span className="text-deep-red">.</span> <span className="text-base font-semibold">Finny Guard</span>
               </span>
               <button
                 type="button"

@@ -16,8 +16,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Finny",
-  description: "Assistant financier personnel alimenté par l'IA",
+  title: "Finny Guard",
+  description: "Apprendre la finance et vérifier ses décisions virtuelles avec l'IA et Solana (Devnet)",
 };
 
 // Applique le thème choisi avant l'affichage (évite un flash clair → sombre).
@@ -42,7 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <AuthGate>{children}</AuthGate>
             </main>
             <footer className="text-xs text-muted">
-              Finny est un outil pédagogique. Portefeuille strictement virtuel — aucune transaction réelle,
+              Finny Guard est un outil pédagogique. Portefeuille strictement virtuel — aucune transaction réelle,
               aucun conseil en investissement.
             </footer>
           </div>

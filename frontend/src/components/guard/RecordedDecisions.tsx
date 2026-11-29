@@ -23,8 +23,8 @@ function ChainBanner() {
   );
 }
 
-function List() {
-  const { data, error } = usePolling<RecordedDecision[]>("/api/guard/decisions");
+function List({ limit }: { limit: number }) {
+  const { data, error } = usePolling<RecordedDecision[]>(`/api/guard/decisions?limit=${limit}`);
   if (error) return <p className="mt-2 text-xs text-negative">{error.message}</p>;
   if (!data) return <p className="mt-2 text-xs text-muted">Chargement…</p>;
   if (data.length === 0) return <p className="mt-2 text-xs text-muted">Aucune décision pour l&apos;instant.</p>;
@@ -32,7 +32,7 @@ function List() {
 }
 
 /** Dernières décisions ; la liste est rechargée après chaque envoi. */
-export function RecordedDecisions() {
+export function RecordedDecisions({ limit = 10 }: { limit?: number }) {
   const [version, setVersion] = useState(0);
   useEffect(() => {
     const reload = () => setVersion((v) => v + 1);
@@ -42,7 +42,7 @@ export function RecordedDecisions() {
   return (
     <>
       <ChainBanner />
-      <List key={version} />
+      <List key={version} limit={limit} />
       <p className="mt-3 text-[11px] text-muted">
         Solana vérifie les règles codées sur l&apos;allocation envoyée. Il ne vérifie ni les prix ni l&apos;analyse de l&apos;IA.
       </p>

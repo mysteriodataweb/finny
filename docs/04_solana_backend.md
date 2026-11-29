@@ -15,7 +15,7 @@
 | `backend/app/services/solana/client.py` | RPC Solana : signature, envoi, confirmation, relecture |
 | `backend/app/services/guard/decisions.py` | Enregistrement et reprise d'une décision en attente |
 | `backend/app/api/routes/guard.py` | `GET /chain`, `GET` et `POST /decisions`, `POST /decisions/{id}/refresh` |
-| `backend/alembic/versions/2026_11_29_0600-7b4e9c1d2a35_guard_decisions.py` | Nouvelle table (**pas encore appliquée sur Neon**) |
+| `backend/alembic/versions/2026_11_29_0600-7b4e9c1d2a35_guard_decisions.py` | Table `guard_decisions` (appliquée sur Neon) |
 | `backend/scripts/guard_solana.py` | Diagnostic, et création de la politique avec `--init` |
 | `backend/tests/test_guard_solana.py` | Tests avec un faux RPC |
 | `frontend/src/components/guard/` | `ChainSubmit`, `RecordedCard`, `RecordedDecisions` |
@@ -37,11 +37,16 @@
 | Crainte que Smart App Control bloque `solders` (audit, B5) | Testé : `solders` 0.29.0 fonctionne sur ce PC |
 | `.venv\Scripts\alembic` : accès refusé | `.venv\Scripts\python -m alembic` |
 
-## Vérifié / pas vérifié
-- Vérifié : 352 tests backend (hors `test_db.py` et `test_repository.py`, qui utilisent Neon), types, lint et build du
-  frontend, SQL de la migration généré. Le RPC Devnet répond et son empreinte est la bonne.
-- **Pas vérifié** : le programme n'est **pas déployé** (`4Ggm…` absent de Devnet), donc aucune vraie transaction n'a eu lieu.
-  Le faux RPC des tests ne remplace pas ce contrôle. La page n'a pas été testée dans un navigateur.
+## Vérifié
+- 352 tests backend (hors `test_db.py` et `test_repository.py`, qui utilisent Neon), types, lint et build du frontend.
+- Programme `4GgmfZyJiZEsjX3RJ1udKsLbZvEyP68nkLNKU7FJyT38` déployé sur Devnet, politique créée (30 %, version 1).
+- Deux vraies transactions, envoyées depuis le PC : allocation conforme APPROVED, allocation à 40 % REJECTED.
+- Migration appliquée sur Neon ; `/health` et `/api/guard/chain` répondent sur Render.
+
+## Nom et accueil (2026-11-29)
+- Le produit s'appelle **Finny Guard** ; l'assistant IA garde le nom **Finny** ; la page `/guard` s'appelle **Risk Guard**
+  (pour ne pas porter le nom du produit). Les identifiants techniques (`finny-theme`, API) ne changent pas.
+- Accueil (`frontend/src/app/page.tsx`) : présentation, 4 étapes, deux dernières décisions lues dans l'API. Le reste est conservé.
 
 ## Limites et améliorations
 - Une seule autorité signe pour tous les utilisateurs (MVP). Plus tard : le portefeuille de l'utilisateur.

@@ -19,7 +19,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const lesson = getLesson(slug);
-  return { title: lesson ? `${lesson.title} — Finny` : "Cours — Finny", description: lesson?.summary };
+  return { title: lesson ? `${lesson.title} — Finny Guard` : "Cours — Finny Guard", description: lesson?.summary };
 }
 
 async function readLesson(file: string): Promise<string> {
