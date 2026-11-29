@@ -1,0 +1,60 @@
+name: risk_guard (déploiement Devnet)
+
+# Déploie sur Devnet UNIQUEMENT, quand un tag risk-guard-devnet-* est poussé.
+# Secrets GitHub : SOLANA_DEVNET_DEPLOYER (autorité de test) et RISK_GUARD_PROGRAM_KEYPAIR.
+on:
+  push:
+    tags: ["risk-guard-devnet-*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: risk-guard-devnet
+  cancel-in-progress: false
+
+env:
+  SOLANA_VERSION: v4.1.2 # même version que risk-guard.yml
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: solana
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Installer Rust (version de rust-toolchain.toml)
+        run: rustup toolchain install && rustc --version
+      - name: Installer Solana CLI
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSfL "https://release.anza.xyz/${SOLANA_VERSION}/install" -o "$RUNNER_TEMP/solana-install.sh"
+          sh "$RUNNER_TEMP/solana-install.sh"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+      - name: Compiler et tester
+        run: |
+          cargo build-sbf --manifest-path programs/risk_guard/Cargo.toml
+          cargo test
+      - name: Déployer sur Devnet
+        env:
+          DEPLOYER: ${{ secrets.SOLANA_DEVNET_DEPLOYER }}
+          PROGRAM: ${{ secrets.RISK_GUARD_PROGRAM_KEYPAIR }}
+        run: |
+          set -euo pipefail
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/deployer.json" "$RUNNER_TEMP/program.json"' EXIT
+          printf '%s' "$DEPLOYER" > "$RUNNER_TEMP/deployer.json"
+          printf '%s' "$PROGRAM" > "$RUNNER_TEMP/program.json"
+          test "$(solana genesis-hash --url devnet)" = "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG"
+          id="$(solana address -k "$RUNNER_TEMP/program.json")"
+          grep -qF "declare_id!(\"$id\")" programs/risk_guard/src/lib.rs
+          echo "Programme : $id"
+          echo "Autorité  : $(solana address -k "$RUNNER_TEMP/deployer.json")"
+          solana balance --url devnet -k "$RUNNER_TEMP/deployer.json"
+          solana program deploy target/deploy/risk_guard.so --url devnet --commitment confirmed \
+            --keypair "$RUNNER_TEMP/deployer.json" --program-id "$RUNNER_TEMP/program.json"
+          solana program show "$id" --url devnet --keypair "$RUNNER_TEMP/deployer.json"
+          sha256sum target/deploy/risk_guard.so

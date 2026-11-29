@@ -87,6 +87,13 @@ class Settings(BaseSettings):
     reports_cron_secret: SecretStr | None = None    # en-tête X-Finny-Cron-Secret (GitHub Actions)
     report_hour_morocco: int = 20
 
+    # Finny Guard — Solana DEVNET uniquement (réseau vérifié avant tout envoi). Clé de test, sans valeur réelle.
+    solana_rpc_url: SecretStr = SecretStr("https://api.devnet.solana.com")  # peut contenir une clé de fournisseur
+    solana_program_id: str = "4GgmfZyJiZEsjX3RJ1udKsLbZvEyP68nkLNKU7FJyT38"  # declare_id! de risk_guard
+    solana_authority_keypair: SecretStr | None = None
+    guard_per_minute: int = 4
+    guard_per_day: int = 40
+
     # Serveur MCP Scrapling (processus séparé, dossier scrapling-mcp/). Interpréteur Python de SON venv ;
     # si absent, détection automatique de scrapling-mcp/.venv. Non configuré = fonctionnalité désactivée.
     scrapling_mcp_python: str | None = None
@@ -129,6 +136,7 @@ class Settings(BaseSettings):
             "groq": self.groq_api_key is not None,
             "gemini_tts": bool(self.gemini_api_key and self.gemini_tts_model and self.gemini_tts_voice),
             "telegram": self.telegram_bot_token is not None,
+            "solana": bool(self.solana_authority_keypair and self.solana_authority_keypair.get_secret_value().strip()),
         }
 
 

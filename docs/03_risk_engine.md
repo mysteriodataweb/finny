@@ -67,7 +67,7 @@ Remove-Item Env:DATABASE_URL
 - Telegram n'affiche pas encore la décision structurée, seulement le texte de l'IA, qui peut se tromper.
 - La justification de l'IA est coupée à 500 caractères, parfois au milieu d'une phrase.
 - Plan gratuit Groq : deux questions rapprochées peuvent dépasser le quota par minute.
-- Le programme Solana devra reprendre les mêmes règles, avec des tests communs pour éviter les écarts.
+- Le programme Solana reprend les mêmes règles (cas communs : `solana/risk_cases.json`). Suite : `docs/04_solana_backend.md`.
 
 ## Erreur rencontrée
 Le contournement `DISABLE_SQLALCHEMY_CEXT_RUNTIME` de `backend/app/__init__.py` est sans effet avec SQLAlchemy 2.1.9.

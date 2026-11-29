@@ -56,6 +56,20 @@ def build_speaker(s: Settings):
     return GeminiSpeaker(key, s.gemini_tts_model, s.gemini_tts_voice)
 
 
+def build_solana(s: Settings):
+    """Client Solana Devnet : actif si SOLANA_AUTHORITY_KEYPAIR est valide. Aucun appel réseau au démarrage."""
+    key = s.solana_authority_keypair.get_secret_value().strip() if s.solana_authority_keypair else ""
+    if not key:
+        return None
+    try:
+        from app.services.solana.client import SolanaClient, parse_keypair
+
+        return SolanaClient(s.solana_rpc_url.get_secret_value().strip(), s.solana_program_id.strip(), parse_keypair(key))
+    except (ImportError, ValueError) as exc:  # Solana indisponible ne doit pas empêcher Finny de démarrer
+        logging.getLogger("finny").error("Solana désactivé : %s", exc)
+        return None
+
+
 def build_telegram(s: Settings, state):
     """Bot Telegram : actif si TELEGRAM_BOT_TOKEN est renseigné. Aucun appel réseau au démarrage."""
     if s.telegram_bot_token is None or not s.telegram_bot_token.get_secret_value().strip():
@@ -109,6 +123,8 @@ def build_state(state, s: Settings | None = None):
     state.latest_report_text = _latest_report_text(db) if db is not None else None
     state.report_running = False
     state.telegram = build_telegram(s, state)
+    state.solana = build_solana(s)
+    state.guard_limiter = chat.IpRateLimiter(s.guard_per_minute, s.guard_per_day)
     state.login_limiter = chat.IpRateLimiter(s.login_per_minute, s.login_per_day)
     return state
 
@@ -120,6 +136,8 @@ async def close_state(state) -> None:
         await state.transcriber.aclose()
     if state.llm:
         await state.llm.aclose()
+    if state.solana:
+        await state.solana.aclose()
     await state.scrapling.aclose()
     await state.engine.aclose()
 
