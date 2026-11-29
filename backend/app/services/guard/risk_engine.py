@@ -111,7 +111,8 @@ def evaluate(allocations: Any) -> RiskDecision:
             total_known = False
             continue
         asset, bps = raw["asset"], raw["bps"]
-        label = asset[:32]
+        # ASCII : un caractère Unicode invalide (surrogate) ferait échouer l'encodage de la réponse JSON.
+        label = asset[:32].encode("ascii", "backslashreplace").decode("ascii")
         if asset not in ALLOWED_ASSETS:
             reasons.append(Reason(ReasonCode.UNKNOWN_ASSET, f"Actif inconnu : {label!r}.", label))
         if asset in seen:

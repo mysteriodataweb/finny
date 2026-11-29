@@ -1,5 +1,7 @@
 /** Accès à l'API Finny (backend FastAPI). Types alignés sur backend/app/services/market_engine/schemas.py. */
 
+import type { AllocationResult } from "./guard";
+
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 // ------------------------------------------------------------------ authentification (Phase 9)
@@ -249,6 +251,8 @@ export type ChatResponse = {
   model: string;
   tools_used: ToolUsed[];
   proposals: OrderProposal[];
+  /** Absent si le backend déployé est antérieur à Finny Guard. */
+  allocations?: AllocationResult[];
   disclaimer: string;
 };
 
@@ -366,4 +370,5 @@ export const SOURCE_LABELS: Record<string, string> = {
   twelvedata: "Twelve Data",
   finnhub: "Finnhub",
   fred: "FRED",
+  "finny-risk-engine": "Risk Engine",
 };

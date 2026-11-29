@@ -9,7 +9,7 @@ truststore.inject_into_ssl()
 from fastapi import Depends, FastAPI  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 
-from app.api.routes import alerts, auth, backtest, chat, reports, telegram, health, intelligence, market, portfolios, speech, watchlist, web  # noqa: E402
+from app.api.routes import alerts, auth, backtest, chat, guard, reports, telegram, health, intelligence, market, portfolios, speech, watchlist, web  # noqa: E402
 from app.api.deps import require_auth  # noqa: E402
 from app.config import Settings, get_settings  # noqa: E402
 from app.logging_utils import install_secret_redaction  # noqa: E402
@@ -155,7 +155,7 @@ app.include_router(reports.public)
 # Routes privées (doc 10 : « Protéger les routes sensibles »).
 PRIVATE = [Depends(require_auth)]
 for private_router in (market.router, web.router, chat.router, speech.router, intelligence.router, alerts.router,
-                       portfolios.router, backtest.router, watchlist.router, reports.router):
+                       portfolios.router, backtest.router, watchlist.router, reports.router, guard.router):
     app.include_router(private_router, dependencies=PRIVATE)
 
 

@@ -45,11 +45,28 @@ Le résultat contient le statut, **toutes** les raisons et les détails. Si une 
 
 La clé de l'outil est `allocation_proposal`, car `agent.py` traite `proposal` comme un ordre virtuel.
 
+## API et page Guard
+- `GET /api/guard/policy` : règles en vigueur ; `POST /api/guard/evaluate` : décision. Routes privées si l'authentification
+  est activée (`backend/app/api/routes/guard.py`).
+- Une allocation mal saisie donne un `REJECTED` expliqué (200) ; un champ `approved` ou `status` donne un 422.
+- Page `/guard` (`frontend/src/app/guard/page.tsx`) : saisie manuelle et discussion avec l'IA. L'interface ne recalcule
+  aucune règle. `DecisionCard.tsx` affiche la décision du moteur, aussi dans les autres discussions.
+- Erreur corrigée : un caractère Unicode invalide dans un nom d'actif empêchait d'encoder la réponse JSON.
+
+Tests sans aucun accès à Neon (PowerShell supprime une variable vide, d'où l'adresse factice) :
+```powershell
+cd D:\projects\finny\backend
+$env:DATABASE_URL = 'postgresql://x:x@127.0.0.1:1/x'
+.venv\Scripts\python -m pytest -q --ignore=tests/test_db.py --ignore=tests/test_repository.py
+Remove-Item Env:DATABASE_URL
+```
+
 ## Limites et améliorations
 - Le moteur vérifie des pourcentages, pas les prix ni la qualité de l'analyse.
 - Le capital de 1 000 USD est une constante, pas encore utilisée (aucun portefeuille créé).
-- L'interface et Telegram n'affichent pas encore la décision structurée (seulement le texte de l'IA).
-  Le texte de l'IA peut se tromper : l'interface devra afficher le champ `decision`, seul fiable.
+- Telegram n'affiche pas encore la décision structurée, seulement le texte de l'IA, qui peut se tromper.
+- La justification de l'IA est coupée à 500 caractères, parfois au milieu d'une phrase.
+- Plan gratuit Groq : deux questions rapprochées peuvent dépasser le quota par minute.
 - Le programme Solana devra reprendre les mêmes règles, avec des tests communs pour éviter les écarts.
 
 ## Erreur rencontrée

@@ -6,11 +6,13 @@ import remarkGfm from "remark-gfm";
 import { Bot, Loader2, Send, UserRound, Wrench } from "lucide-react";
 import type { ChatMessage, ChatResponse, OrderProposal, ToolUsed } from "@/lib/api";
 import { ApiError, SOURCE_LABELS, apiPost } from "@/lib/api";
+import type { AllocationResult } from "@/lib/guard";
+import { DecisionCard } from "@/components/guard/DecisionCard";
 import { ListenButton } from "./ListenButton";
 import { ProposalCard } from "./ProposalCard";
 import { VoiceButton } from "./VoiceButton";
 
-type Entry = ChatMessage & { tools?: ToolUsed[]; proposals?: OrderProposal[]; language?: string | null; error?: boolean };
+type Entry = ChatMessage & { tools?: ToolUsed[]; proposals?: OrderProposal[]; allocations?: AllocationResult[]; language?: string | null; error?: boolean };
 
 const TOOL_LABELS: Record<string, string> = {
   get_market_overview: "Indices (ETF)",
@@ -26,6 +28,7 @@ const TOOL_LABELS: Record<string, string> = {
   get_earnings_calendar: "Calendrier des résultats",
   get_virtual_portfolio: "Portefeuille virtuel",
   propose_virtual_order: "Proposition d'ordre",
+  propose_allocation: "Proposition d'allocation",
 };
 
 /** Conversation avec l'agent Finny (Groq). Les données passent par les outils du backend, avec leurs sources. */
@@ -47,7 +50,7 @@ export function ChatPanel({ suggestions, placeholder }: { suggestions: string[];
     setBusy(true);
     try {
       const res = await apiPost<ChatResponse>("/api/chat", { message, history });
-      setEntries((prev) => [...prev, { role: "assistant", content: res.answer, tools: res.tools_used, proposals: res.proposals, language: res.language }]);
+      setEntries((prev) => [...prev, { role: "assistant", content: res.answer, tools: res.tools_used, proposals: res.proposals, allocations: res.allocations, language: res.language }]);
     } catch (e) {
       const err = e instanceof ApiError ? e : new ApiError(String(e), 0);
       const text =
@@ -109,6 +112,7 @@ export function ChatPanel({ suggestions, placeholder }: { suggestions: string[];
                 </div>
               )}
               {e.proposals?.map((p, j) => <ProposalCard key={j} proposal={p} />)}
+              {e.allocations?.map((a, j) => <DecisionCard key={j} decision={a.decision} rationale={a.proposal.rationale} />)}
               {e.tools && e.tools.length > 0 && (
                 <div className="mt-3 flex flex-wrap gap-1.5 border-t border-border pt-2">
                   {e.tools.map((t, j) => (
