@@ -1,0 +1,36 @@
+[package]
+name = "risk_guard"
+version = "0.1.0"
+description = "Finny Guard : vérification on-chain des limites d'allocation (Devnet)"
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "risk_guard"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build"]
+anchor-debug = []
+custom-heap = []
+custom-panic = []
+
+[dependencies]
+anchor-lang = "1.2.0"
+solana-sha256-hasher = { version = "3.1", features = ["sha2"] }
+
+[dev-dependencies]
+# Versions du modèle officiel Anchor 1.2 (compatibles Rust 1.89, voir Cargo.lock).
+litesvm = "0.15.0"
+serde_json = "1"
+solana-message = "4"
+solana-transaction = "4"
+solana-signer = "3"
+solana-keypair = "3"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }

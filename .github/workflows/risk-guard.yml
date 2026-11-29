@@ -1,0 +1,51 @@
+name: risk_guard (compilation et tests)
+
+# Aucun secret, aucun déploiement : compile le programme Solana et lance ses tests en mémoire.
+on:
+  push:
+    branches: [finny-guard]
+    paths: ["solana/**", ".github/workflows/risk-guard.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: risk-guard-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SOLANA_VERSION: v4.1.2 # version utilisée par les tests officiels d'Anchor 1.2.2
+
+jobs:
+  build-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: solana
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Installer Rust (version de rust-toolchain.toml)
+        run: rustup toolchain install && rustc --version
+      - name: Installer Solana CLI
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSfL "https://release.anza.xyz/${SOLANA_VERSION}/install" -o "$RUNNER_TEMP/solana-install.sh"
+          sh "$RUNNER_TEMP/solana-install.sh"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+      - name: Compiler le programme
+        run: solana --version && cargo build-sbf --manifest-path programs/risk_guard/Cargo.toml
+      - name: Tests
+        run: cargo test
+      - name: Empreinte du programme
+        run: sha256sum target/deploy/risk_guard.so
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: risk_guard
+          path: |
+            solana/target/deploy/risk_guard.so
+            solana/Cargo.lock
+          retention-days: 7
