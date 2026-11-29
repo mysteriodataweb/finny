@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from app.config import get_settings
 from app.services.ai.agent import ChatTurn, FinnyAgent
 from app.services.ai.llm import LLMRateLimited, LLMUnavailable
+from app.services.guard.schemas import AllocationProposal
 
 router = APIRouter(prefix="/api", tags=["chat"])
 
@@ -44,12 +45,19 @@ class OrderProposal(BaseModel):
     portfolio_id: int | None = None
 
 
+class AllocationResult(BaseModel):
+    """Allocation proposée par l'agent, avec la décision du Risk Engine (jamais celle du LLM)."""
+    proposal: AllocationProposal
+    decision: dict
+
+
 class ChatResponse(BaseModel):
     answer: str
     language: str | None
     model: str
     tools_used: list[ToolUsed]
     proposals: list[OrderProposal] = Field(default_factory=list)
+    allocations: list[AllocationResult] = Field(default_factory=list)
     disclaimer: str = "Contenu éducatif, pas un conseil en investissement. Aucune transaction réelle."
 
 
@@ -100,6 +108,7 @@ async def chat(body: ChatRequest, request: Request):
         answer=result.answer, language=result.language, model=result.model,
         tools_used=[ToolUsed(name=t.name, ok=t.ok, source=t.source, error=t.error) for t in result.tools_used],
         proposals=[OrderProposal(**p) for p in result.proposals],
+        allocations=[AllocationResult(**a) for a in result.allocations],
     )
 
 

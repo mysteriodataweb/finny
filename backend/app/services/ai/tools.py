@@ -17,8 +17,11 @@ from typing import Any
 
 from datetime import timedelta
 
+from pydantic import ValidationError
+
 from app.config import get_settings
 from app.services.analysis.indicators import price_stats
+from app.services.guard.schemas import AllocationProposal, evaluate_proposal
 from app.services.market_data import ProviderError
 from app.services.market_engine import EngineUnavailable, MarketDataEngine, Provenance
 from app.services.scrapling_client import ScraplingMCPClient, ScraplingToolError, ScraplingUnavailable
@@ -277,6 +280,24 @@ async def propose_virtual_order(ctx: ToolContext, args: dict) -> dict:
                     "que l'ordre est exécuté."}
 
 
+async def propose_allocation(ctx: ToolContext, args: dict) -> dict:
+    """AUCUN EFFET : le LLM propose, le Risk Engine (Python) décide APPROVED ou REJECTED.
+
+    Un REJECTED est un résultat normal (ok = true) ; ok = false signifie que la proposition est mal formée.
+    """
+    rationale = args.get("rationale")
+    if isinstance(rationale, str):
+        args = {**args, "rationale": rationale.strip()[:500]}
+    try:
+        proposal = AllocationProposal.model_validate(args)
+    except ValidationError as exc:
+        details = "; ".join(f"{'.'.join(str(p) for p in e['loc'])[:60]} : {e['msg']}" for e in exc.errors()[:5])
+        raise ToolArgumentError(f"proposition mal formée ({details})") from exc
+    return {"ok": True, "source": "finny-risk-engine", "allocation_proposal": proposal.model_dump(mode="json"),
+            "decision": evaluate_proposal(proposal).as_dict(),
+            "note": "Décision du Risk Engine, non modifiable par l'IA : rapporte-la telle quelle. Rien n'est exécuté."}
+
+
 def _news(items) -> list[dict]:
     return [{"headline": n.headline[:200], "publisher": n.publisher,
              "published_at": n.published_at.isoformat()[:16] + "Z" if n.published_at else None,
@@ -400,6 +421,18 @@ TOOLS: list[Tool] = [
              "portfolio_id": {"type": "integer", "description": "facultatif"}},
           "required": ["symbol", "side", "order_type", "rationale"]},
          propose_virtual_order),
+    Tool("propose_allocation",
+         "PROPOSE une allocation Finny Guard ; le Risk Engine décide APPROVED ou REJECTED (aucun effet). À n'utiliser "
+         "que si l'utilisateur demande une allocation. Total 10000 bps ; au plus 3000 bps par actif, sauf CASH.",
+         {"type": "object", "properties": {
+             "allocations": {"type": "array", "description": "une ligne par actif, sans doublon", "items": {
+                 "type": "object", "properties": {
+                     "asset": {"type": "string", "description": "BTC, ETH, SP500_ETF ou CASH"},
+                     "bps": {"type": "integer", "description": "points de base (2500 = 25 %)"}},
+                 "required": ["asset", "bps"]}},
+             "rationale": {"type": "string", "description": "justification factuelle, risques d'abord"}},
+          "required": ["allocations", "rationale"]},
+         propose_allocation),
     Tool("list_allowed_web_domains", "Domaines de sites officiels que Finny peut lire.",
          {"type": "object", "properties": {}}, list_allowed_web_domains),
     Tool("search_official_page",
