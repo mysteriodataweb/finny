@@ -1,36 +1,60 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Finny Guard : frontend
 
-## Getting Started
+Dashboard web de [Finny Guard](../README.md), construit avec **Next.js 16** (App Router), **React 19**,
+**TypeScript** et **Tailwind CSS 4**, avec thèmes clair et sombre.
 
-First, run the development server:
+> ⚠️ Next.js 16 diffère des versions plus anciennes (`cacheComponents`, directive `"use cache"`, etc.).
+> Lire [AGENTS.md](AGENTS.md) avant de modifier le code.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Pages
+
+| Route | Module |
+|---|---|
+| `/` | Overview : présentation, état des marchés et des portefeuilles, dernières décisions du Risk Guard |
+| `/markets` | Global Market Monitor : indices (via ETF), actions, secteurs, watchlist, recherche |
+| `/intelligence` | Market Intelligence : mouvements inhabituels, alertes, calendrier des résultats, analyses IA |
+| `/news` | Financial News : actualités et indicateurs économiques |
+| `/simulator` | Investment Simulator : ordres virtuels (marché, limite, stop loss, take profit) |
+| `/portfolio` | Virtual Portfolio : positions, performance, comparaison avec le S&P 500 |
+| `/guard` | Risk Guard : vérification d'une allocation, puis enregistrement sur Solana Devnet |
+| `/backtesting` | Historical Backtesting |
+| `/learning`, `/learning/[slug]` | Financial Learning : 15 chapitres statiques (`content/learning/*.md`), quiz, progression |
+| `/reports` | Rapports quotidiens |
+| `/settings` | Préférences, thème, état des services |
+
+La navigation est définie dans `src/lib/nav.ts`.
+
+## Organisation
+
+```
+frontend/
+├── content/learning/   # Chapitres du cours, en Markdown
+├── src/app/            # Pages (App Router)
+├── src/components/     # Composants par module (guard, simulator, charts, layout…)
+└── src/lib/            # Client API (api.ts), navigation, utilitaires Risk Guard et portefeuille
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Lancer en local
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Le frontend appelle l'API FastAPI du dossier `backend/`, qui doit tourner en parallèle.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+cp .env.example .env.local     # NEXT_PUBLIC_API_URL=http://localhost:8000
+npm install
+npm run dev                    # http://localhost:3000
+```
 
-## Learn More
+| Commande | Rôle |
+|---|---|
+| `npm run dev` | Serveur de développement |
+| `npm run lint` | ESLint |
+| `npm run build` | Build de production (vérifie aussi les types) |
+| `npm run start` | Sert le build de production |
 
-To learn more about Next.js, take a look at the following resources:
+`NEXT_PUBLIC_API_URL` est intégrée au build et visible dans le navigateur : n'y mettre aucun secret.
+Toutes les clés API restent côté backend.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Déploiement
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Vercel, avec `frontend` comme Root Directory et `NEXT_PUBLIC_API_URL` pointant vers l'API Render.
+Procédure complète : [docs/DEPLOIEMENT.md](../docs/DEPLOIEMENT.md).
