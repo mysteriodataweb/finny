@@ -703,3 +703,21 @@ simulateur, le backtesting, les indicateurs…), puis un quiz et des questions s
 
 Vérifié : lint, types, build (15 pages de chapitre générées), parcours dans le navigateur (quiz, progression,
 navigation entre chapitres, mobile 390 px sans défilement horizontal).
+
+## 2026-12-09 — Présentation du dépôt (README)
+
+Demande : rendre le projet présentable sur le profil GitHub (dépôt épinglé).
+
+| Fichier | Changement |
+|---|---|
+| `README.md` | Réécrit : principe en trois niveaux (IA → Risk Engine → Solana), diagrammes d'architecture, tableau des modules, démarrage rapide, index de la documentation, sécurité |
+| `frontend/README.md` | Remplace le texte par défaut de `create-next-app` par une description du frontend (pages, organisation, commandes, déploiement) |
+| `docs/ETAT_DU_PROJET.md` | Le dépôt est indiqué comme **public** (il l'est sur GitHub) |
+
+### Choix
+- Les chiffres cités viennent du dépôt et ont été vérifiés : **351 tests backend réussis, 13 ignorés** (ceux qui
+  demandent Neon), relancés le 2026-12-09 ; adresse du programme Devnet reprise de `docs/04_solana_backend.md`.
+- **Pas de lien vers le site en ligne dans le README** : `DEPLOIEMENT.md` §2 bis demande d'activer
+  `FINNY_ACCESS_PASSWORD` avant de partager l'adresse (sinon l'API, l'agent Groq et les envois Solana sont ouverts
+  à tous). Une fois l'authentification activée, on pourra ajouter un lien « Démo ».
+- Aucun code modifié.

@@ -9,7 +9,7 @@ Spécifications : `prompt_claude/docs/` (13 documents).
 |---|---|
 | Frontend (Vercel) | https://finny-alpha.vercel.app |
 | Backend (Render, gratuit, s'endort après 15 min) | https://finny-api-b51f.onrender.com — doc interactive `/docs` |
-| Dépôt GitHub (privé) | https://github.com/mysteriodataweb/finny — travail sur la branche `alfred/sweet-curie-o4up66` |
+| Dépôt GitHub (public) | https://github.com/mysteriodataweb/finny — travail sur la branche `alfred/sweet-curie-o4up66` |
 
 ## Phases (plan : `docs/01_audit_et_plan.md` §7)
 | Phase | État |
